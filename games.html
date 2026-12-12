@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games · Data Solutions 365</title>
-<meta name="description" content="Games to play: Dress Up, Snake and Bubba's Street Fight.">
+<meta name="description" content="Games to play: Dress Up, Snake and Champions of the Realm.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -130,11 +130,9 @@
   .game.fight { grid-column: 1 / -1; }
   .game.fight:hover, .game.fight:focus-visible { border-color: #f97316; transform: translateY(-6px); }
   .game.fight .art { height: auto; aspect-ratio: 2.4; background: #1b1d2b; }
-  .game.fight .art img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; min-height: 0; }
+  .game.fight .art img { width: 100%; height: 100%; object-fit: cover; object-position: left center; display: block; min-height: 0; }
   .fight .play { background: #ea580c; }
   @media (max-width: 640px) { .game.fight .art { aspect-ratio: 1.8; } }
-  .backup { grid-column: 1 / -1; margin: -10px 0 0; text-align: center; color: var(--muted); }
-  .backup a { color: #ea580c; font-weight: 700; }
 
   /* Contact / footer */
   .contact { text-align: center; }
@@ -246,14 +244,13 @@
             <span class="play">Play ▶</span>
           </div>
         </a>
-        <a class="game fight" href="https://bubba.datasolutions365.com" aria-label="Play Bubba's Street Fight">
-          <div class="art"><img src="street-fight.jpg" alt="" width="1260" height="700"></div>
+        <a class="game fight" id="fightLink" href="https://bubba.datasolutions365.com" aria-label="Play Champions of the Realm">
+          <div class="art"><img src="champions-of-the-realm.jpg" alt="" width="1680" height="700"></div>
           <div class="info">
-            <div><h3>Bubba's Street Fight</h3><p>Gorilla against hedgehog. Jump over them and hit from behind!</p></div>
+            <div><h3>Champions of the Realm</h3><p>Gorillas, dinosaurs and heroes battle it out. Earn points and unlock new fighters!</p></div>
             <span class="play">Play ▶</span>
           </div>
         </a>
-        <p class="backup">Bubba's Street Fight not loading? Play the <a href="https://bubba-street-fight-b7f9f.web.app">backup copy</a>.</p>
       </div>
     </div>
   </section>
@@ -273,6 +270,26 @@
     const m = document.getElementById('menu');
     btn.setAttribute('aria-expanded', m.classList.toggle('open'));
   }
+</script>
+<script>
+  // Champions of the Realm lives in two places. If the main copy (GitHub Pages)
+  // doesn't answer within 3 seconds, Play opens the backup copy on Firebase.
+  (function () {
+    const MAIN = 'https://bubba.datasolutions365.com', BACKUP = 'https://bubba-street-fight-b7f9f.web.app';
+    const link = document.getElementById('fightLink');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      let done = false;
+      const go = (url) => { if (!done) { done = true; window.location.href = url; } };
+      const probe = new Image();
+      probe.onload = () => go(MAIN);
+      probe.onerror = () => go(BACKUP);
+      setTimeout(() => go(BACKUP), 3000);
+      probe.src = MAIN + '/apple-touch-icon.png?check=' + Date.now();
+    });
+  })();
 </script>
 </body>
 </html>
