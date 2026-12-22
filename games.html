@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games · Data Solutions 365</title>
-<meta name="description" content="Games to play: Dress Up, Snake, Champions of the Realm and Pickleball World Games.">
+<meta name="description" content="Games to play: Dress Up, Snake, Champions of the Realm, Birthday Fighting Game and Pickleball World Games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -137,7 +137,22 @@
   .game.gold .art { height: auto; aspect-ratio: 2.4; background: #10264a; }
   .game.gold .art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; min-height: 0; }
   .gold .play { background: #1d4ed8; }
-  @media (max-width: 640px) { .game.fight .art, .game.gold .art { aspect-ratio: 1.8; } }
+  .game.bday { grid-column: 1 / -1; cursor: pointer; }
+  .game.bday:hover, .game.bday:focus-visible { border-color: #facc15; transform: translateY(-6px); }
+  .game.bday .art { height: auto; aspect-ratio: 2.4; background: #1d1640; }
+  .game.bday .art img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; min-height: 0; }
+  .bday .play { background: #ca8a04; }
+  .lockbox { position: fixed; inset: 0; background: rgba(8,10,25,.72); display: none; place-items: center; z-index: 50; padding: 16px; }
+  .lockbox.open { display: grid; }
+  .lockbox form { background: var(--surface); border-radius: 20px; padding: 24px; width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+  .lockbox h3 { margin: 0 0 6px; font-size: 22px; }
+  .lockbox p { margin: 0 0 14px; color: var(--muted); }
+  .lockbox input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: inherit; }
+  .lockbox .row { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+  .lockbox button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; }
+  .lockbox .go { background: #ca8a04; color: #fff; } .lockbox .no { background: transparent; color: var(--muted); }
+  .lockbox .err { color: #ef4444; min-height: 1.4em; margin: 8px 0 0; font-size: 14px; }
+  @media (max-width: 640px) { .game.fight .art, .game.gold .art, .game.bday .art { aspect-ratio: 1.8; } }
 
   /* Contact / footer */
   .contact { text-align: center; }
@@ -256,6 +271,13 @@
             <span class="play">Play ▶</span>
           </div>
         </a>
+        <a class="game bday" id="bdayLink" href="#" aria-label="Open Birthday Fighting Game">
+          <div class="art"><img id="bdayImg" src="birthday-game-locked.jpg" alt="" width="1680" height="700"></div>
+          <div class="info">
+            <div><h3>Birthday Fighting Game</h3><p id="bdayText">Family only. Tap to type the passcode.</p></div>
+            <span class="play" id="bdayPlay">Unlock 🔒</span>
+          </div>
+        </a>
         <a class="game gold" href="https://valerie-pickleball.datasolutions365.com" aria-label="Play Valerie's Pickleball World Games">
           <div class="art"><img src="pickleball.jpg" alt="" width="1260" height="711"></div>
           <div class="info">
@@ -300,6 +322,82 @@
       probe.onerror = () => go(BACKUP);
       setTimeout(() => go(BACKUP), 3000);
       probe.src = MAIN + '/apple-touch-icon.png?check=' + Date.now();
+    });
+  })();
+</script>
+<div class="lockbox" id="bdayBox" role="dialog" aria-modal="true" aria-labelledby="bdayBoxTitle">
+  <form id="bdayForm" autocomplete="off">
+    <h3 id="bdayBoxTitle">Birthday Fighting Game</h3>
+    <p>Type the family passcode.</p>
+    <input id="bdayPass" type="password" aria-label="Passcode" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p class="err" id="bdayErr" role="alert"></p>
+    <div class="row"><button type="button" class="no" id="bdayCancel">Cancel</button><button type="submit" class="go">Unlock</button></div>
+  </form>
+</div>
+<script>
+  // Birthday Fighting Game: the picture and the link are stored encrypted (birthday-game.bin).
+  // Its key is wrapped with each family passcode (PBKDF2-SHA256, birthday-game.json),
+  // so nothing private shows until the passcode is typed. The unwrapped key is then
+  // remembered on this device only.
+  (function () {
+    const STORE = 'birthdayGameKey';
+    const link = document.getElementById('bdayLink'), img = document.getElementById('bdayImg');
+    const text = document.getElementById('bdayText'), play = document.getElementById('bdayPlay');
+    const box = document.getElementById('bdayBox'), form = document.getElementById('bdayForm');
+    const pass = document.getElementById('bdayPass'), err = document.getElementById('bdayErr');
+    if (!link || !window.crypto || !crypto.subtle) return;
+    const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    const toB64 = (buf) => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+    const enc = new TextEncoder();
+    let url = null;
+
+    async function open(rawKey) {
+      const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
+      const blob = new Uint8Array(await (await fetch('birthday-game.bin', { cache: 'no-cache' })).arrayBuffer());
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(0, 12) }, key, blob.slice(12));
+      const data = JSON.parse(new TextDecoder().decode(plain));
+      img.src = data.img; url = data.url;
+      link.href = data.url;
+      link.setAttribute('aria-label', "Play Birthday Fighting Game");
+      text.textContent = "The family's own Champions of the Realm.";
+      play.textContent = 'Play ▶';
+    }
+
+    async function unwrap(p) {
+      const info = await (await fetch('birthday-game.json', { cache: 'no-cache' })).json();
+      const norm = String(p || '').toLowerCase().replace(/\s+/g, '');
+      const base = await crypto.subtle.importKey('raw', enc.encode(norm), 'PBKDF2', false, ['deriveKey']);
+      for (const k of info.keys) {
+        const wrap = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(k.salt), iterations: info.iterations, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        try { return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(k.iv) }, wrap, b64(k.wrapped)); } catch (e) { /* next */ }
+      }
+      return null;
+    }
+
+    const saved = localStorage.getItem(STORE);
+    if (saved) open(b64(saved)).catch(() => localStorage.removeItem(STORE));
+
+    function close() { box.classList.remove('open'); pass.value = ''; err.textContent = ''; }
+    link.addEventListener('click', function (e) {
+      if (url) return; // unlocked: the link opens the game
+      e.preventDefault();
+      box.classList.add('open');
+      setTimeout(() => pass.focus(), 50);
+    });
+    document.getElementById('bdayCancel').addEventListener('click', close);
+    box.addEventListener('click', (e) => { if (e.target === box) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.classList.contains('open')) close(); });
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      err.textContent = 'Checking…';
+      try {
+        const raw = await unwrap(pass.value);
+        if (!raw) { err.textContent = "That's not it. Try again."; pass.select(); return; }
+        localStorage.setItem(STORE, toB64(raw));
+        await open(raw);
+        close();
+      } catch (x) { err.textContent = 'Something went wrong. Try again.'; }
     });
   })();
 </script>
