@@ -142,6 +142,8 @@
   .game.bday .art { height: auto; aspect-ratio: 2.4; background: #1d1640; }
   .game.bday .art img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; min-height: 0; }
   .bday .play { background: #ca8a04; }
+  .game.bday.unlocked .art, .game.bday.unlocked .art img { aspect-ratio: 16 / 9; }
+  .game.bday.unlocked .art img { object-position: center; }
   .lockbox { position: fixed; inset: 0; background: rgba(8,10,25,.72); display: none; place-items: center; z-index: 50; padding: 16px; }
   .lockbox.open { display: grid; }
   .lockbox form { background: var(--surface); border-radius: 20px; padding: 24px; width: 100%; max-width: 360px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
@@ -357,6 +359,7 @@
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(0, 12) }, key, blob.slice(12));
       const data = JSON.parse(new TextDecoder().decode(plain));
       img.src = data.img; url = data.url;
+      link.classList.add('unlocked');
       link.href = data.url;
       link.setAttribute('aria-label', "Play Birthday Fighting Game");
       text.textContent = "The family's own Champions of the Realm.";
