@@ -257,7 +257,7 @@ async function wikidata(query) {
   const {rows} = await api('wikidata', {query});
   if (rows) return rows;
   try {
-    const r = await fetch('https://query.wikidata.org/sparql?' + new URLSearchParams({query, format:'json'}), {signal:AbortSignal.timeout(60000)});
+    const r = await fetch('https://query.wikidata.org/sparql?' + new URLSearchParams({query, format:'json'}), {signal:AbortSignal.timeout(30000)});
     if (r.ok) return (await r.json()).results.bindings;
   } catch {}
   throw new Problem('Wikidata is slow or busy right now. Try again in a few minutes.', 0);
@@ -269,10 +269,16 @@ const topics = text => wikidata(`SELECT ?x ?name ?about WHERE { SERVICE wikibase
 // Items with an article in at least this many languages, best known first.
 const items = async (where, min) => (await wikidata(`SELECT ?name (MAX(?n) AS ?links) WHERE { ${where} ?x wikibase:sitelinks ?n. FILTER(?n >= ${min}) ?x rdfs:label ?name. FILTER(LANG(?name) = "en") } GROUP BY ?name ORDER BY DESC(?links) LIMIT 400`)).map(b => b.name.value);
 async function byTopic(id) {
-  const where = ['wdt:P31', 'wdt:P279', 'wdt:P106', 'wdt:P31/wdt:P279', 'wdt:P279/wdt:P279'].map(way => `{?x ${way} wd:${id}}`).join(' UNION ');
+  const where = ways => ways.map(way => `{?x ${way} wd:${id}}`).join(' UNION ');
+  const direct = where(['wdt:P31', 'wdt:P279', 'wdt:P106']);
   // Starting with the best known keeps huge topics, like mountains, quick enough
-  const known = await items(where, 40);
-  return known.length >= 100 ? known : items(where, 8);
+  const known = await items(direct, 40).catch(() => []);
+  if (known.length >= 100) return known;
+  // Two smaller searches, so one slow one doesn't lose the other's results
+  const more = await Promise.allSettled([items(direct, 8), items(where(['wdt:P31/wdt:P279', 'wdt:P279/wdt:P279']), 8)]);
+  const all = [...new Set([known, ...more.map(m => m.value || [])].flat())];
+  if (!all.length && more.some(m => m.reason)) throw more.find(m => m.reason).reason;
+  return all.slice(0, 500);
 }
 const guess = question => question.trim().replace(/[.?!]+$/, '').replace(/^name\s+(?:(?:a|an|the|some)\s+)?(?:(?:famous|popular)\s+)?(?:(?:kind|type|style|sort)s?\s+of\s+)?/i, '');
 
