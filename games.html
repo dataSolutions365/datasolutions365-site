@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Games · Data Solutions 365</title>
-<meta name="description" content="Games to play: Dress Up, Snake, Champions of the Realm, Birthday Fighting Game and Pickleball World Games.">
+<meta name="description" content="Games to play: Dress Up, Snake, Unicue, Champions of the Realm, Birthday Fighting Game and Pickleball World Games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -132,6 +132,11 @@
   .game.fight .art { height: auto; aspect-ratio: 2.4; background: #1b1d2b; }
   .game.fight .art img { width: 100%; height: 100%; object-fit: cover; object-position: left center; display: block; min-height: 0; }
   .fight .play { background: #ea580c; }
+  .game.unicue { grid-column: 1 / -1; }
+  .game.unicue:hover, .game.unicue:focus-visible { border-color: #1b5fd0; transform: translateY(-6px); }
+  .game.unicue .art { height: auto; aspect-ratio: 2.4; background: #1b5fd0; }
+  .game.unicue .art svg { width: 100%; height: 100%; display: block; min-height: 0; }
+  .unicue .play { background: #1b5fd0; }
   .game.gold { grid-column: 1 / -1; }
   .game.gold:hover, .game.gold:focus-visible { border-color: #eab308; transform: translateY(-6px); }
   .game.gold .art { height: auto; aspect-ratio: 2.4; background: #10264a; }
@@ -154,7 +159,7 @@
   .lockbox button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; }
   .lockbox .go { background: #ca8a04; color: #fff; } .lockbox .no { background: transparent; color: var(--muted); }
   .lockbox .err { color: #ef4444; min-height: 1.4em; margin: 8px 0 0; font-size: 14px; }
-  @media (max-width: 640px) { .game.fight .art, .game.gold .art, .game.bday .art { aspect-ratio: 1.8; } }
+  @media (max-width: 640px) { .game.fight .art, .game.gold .art, .game.bday .art, .game.unicue .art { aspect-ratio: 1.8; } }
 
   /* Contact / footer */
   .contact { text-align: center; }
@@ -263,6 +268,23 @@
           </div>
           <div class="info">
             <div><h3>Snake</h3><p>Eat the apples, grow longer</p></div>
+            <span class="play">Play ▶</span>
+          </div>
+        </a>
+        <a class="game unicue" href="unicue/" aria-label="Play Unicue">
+          <div class="art">
+            <svg viewBox="0 0 960 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <circle cx="880" cy="80" r="34" fill="#ffd23a"/>
+              <path d="M0 330Q200 230 420 310T960 270V400H0Z" fill="#4b8ae6"/>
+              <path d="M700 50L470 400H930Z" fill="#fff"/><path d="M700 50L740 190 720 280 770 400H930Z" fill="#a8c6f6"/>
+              <path d="M560 385Q690 370 640 320T690 235T695 130L700 60" fill="none" stroke="#f2412a" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/>
+              <path d="M700 52V8" stroke="#0c1d47" stroke-width="5" stroke-linecap="round"/><path d="M700 8l34 12-34 12z" fill="#a45cf0"/>
+              <path d="M40 92Q270 134 510 92" fill="none" stroke="#fff" stroke-width="3"/><path d="M60 96v34l22-9 22 9v-34z" fill="#fff"/><path d="M122 106v34l22-9 22 9v-34z" fill="#35b86b"/><path d="M184 112v34l22-9 22 9v-34z" fill="#ffd23a"/><path d="M246 114v34l22-9 22 9v-34z" fill="#f2412a"/><path d="M308 112v34l22-9 22 9v-34z" fill="#a45cf0"/><path d="M370 106v34l22-9 22 9v-34z" fill="#35b86b"/><path d="M432 96v34l22-9 22 9v-34z" fill="#ffd23a"/>
+              <text x="56" y="262" font-family="Inter, sans-serif" font-weight="800" font-size="104" letter-spacing="-4" fill="#fff">Unicue</text>
+            </svg>
+          </div>
+          <div class="info">
+            <div><h3>Unicue</h3><p>Seven quick questions. The rarer your right answer, the higher you climb!</p></div>
             <span class="play">Play ▶</span>
           </div>
         </a>
