@@ -30,7 +30,7 @@ padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 
 .head h1{font-size:24px}
 .tabs{display:flex;gap:6px;flex:1}
 .tabs button{border-radius:22px;background:none;color:var(--soft)}
-.tabs button:hover{background:rgba(255,255,255,.1)}
+.tabs button:not([aria-current]):hover{background:rgba(255,255,255,.1)}
 .tabs [aria-current]{background:#fff;color:#1c1a48}
 .tabs b,.seg b{font-weight:500;opacity:.7;margin-left:5px}
 .short{display:none}
@@ -38,7 +38,7 @@ padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 
 .two{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:14px;min-height:0}
 .seg{display:flex;gap:3px;padding:3px;border-radius:15px;background:rgba(0,0,0,.24)}
 .seg button{flex:1 1 auto;min-height:38px;padding:0 10px;border-radius:12px;background:none;color:var(--soft);white-space:nowrap}
-.seg button:hover{background:rgba(255,255,255,.08)}
+.seg button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.08)}
 .seg [aria-pressed=true]{background:var(--lift);color:#fff}
 .fit{flex:1;min-height:0;overflow:hidden}
 .pages{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;color:var(--soft);font-size:15px}
