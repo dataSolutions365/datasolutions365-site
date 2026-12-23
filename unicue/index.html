@@ -16,7 +16,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--sky);color:#fff;font:17px/1.5 Archivo,"Arial Narrow",Arial,sans-serif;overflow-x:clip}
 h1,h2,p,ol{margin:0}
-h1{font-size:clamp(52px,9vw,92px);line-height:.95;font-weight:900;font-stretch:118%;letter-spacing:-.03em}
+h1{font-size:clamp(34px,11.5vw,72px);line-height:.95;font-weight:900;font-stretch:118%;letter-spacing:-.03em}
 h2{font-size:clamp(28px,4.4vw,46px);line-height:1.08;font-weight:800;text-wrap:balance}
 #stage{position:relative;z-index:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow:clip}
 #panel{position:relative;z-index:2;padding:16px max(16px,5vw) 8px;display:grid;gap:14px;align-content:start}
@@ -24,7 +24,7 @@ h2{font-size:clamp(28px,4.4vw,46px);line-height:1.08;font-weight:800;text-wrap:b
 #scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 #scene text{font:700 25px Archivo,Arial,sans-serif;fill:#0c1d47}
 #flags{display:block;width:100%;max-width:520px;height:auto}
-.top{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:baseline;font-weight:600}
 .top b{font-weight:900;font-stretch:115%}
 .lead{font-size:18px;max-width:34em}
 .clock{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
@@ -40,6 +40,8 @@ button{font:800 18px/1 Archivo,Arial,sans-serif;min-height:56px;padding:0 24px;b
 button:hover{filter:brightness(1.06)}button:active{transform:translateY(1px)}button:disabled{opacity:.6;cursor:default}
 button.plain{background:none;color:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px;justify-self:start}
 button.line{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+#share{min-height:44px;padding:0 16px;font-size:16px;white-space:nowrap;align-self:center;flex:none}
+#said{overflow-wrap:anywhere}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 input:focus-visible{outline-offset:0}
 .gain{font-size:clamp(34px,5vw,54px);line-height:1.05;font-weight:900;font-stretch:112%}
@@ -67,6 +69,7 @@ input:focus-visible{outline-offset:0}
 #breath{animation:b 2.4s ease-in-out infinite}
 @keyframes b{50%{transform:translateY(-1.5px)}}
 @media(min-width:820px){
+ h1{font-size:clamp(50px,6.4vw,92px)}
  #stage{min-height:640px;height:100vh;max-height:1000px}
  #cloud{display:none}
  #panel{width:min(48vw,600px);padding:32px 0 32px max(28px,5vw);gap:20px}

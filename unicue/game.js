@@ -90,15 +90,29 @@ function flags(g) {
 const chip = t => `<span class="tier t-${t}">${TIERS[t].name}</span>`;
 const chance = a => a.share ? `about ${a.share}% of players` : CHANCE[a.tier];
 
+const SHARE = '<button id="share" class="line">Share game</button>';
+const LINK = location.origin + location.pathname.replace(/index\.html$/, '');
+// Phones get their own share menu, computers get the link copied.
+async function share() {
+  const said = $('said');
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    try { return await navigator.share({title:'Unicue', text:'Seven quick prompts. The rarer your right answer, the higher you climb.', url:LINK}) }
+    catch (e) { if (e.name === 'AbortError') return }
+  }
+  try { await navigator.clipboard.writeText(LINK); said.textContent = 'Link copied. Paste it in a message to anyone.' }
+  catch { said.textContent = 'Copy this link: ' + LINK }
+}
+
 function home() {
   $('results').innerHTML = '';
-  $('panel').innerHTML = `<h1>Unicue</h1>
+  $('panel').innerHTML = `<div class="top"><h1>Unicue</h1>${SHARE}</div>
   <p class="lead">Seven prompts, 25 seconds each. Any right answer moves you up the mountain, and the answers fewest people think of move you furthest.</p>
   <ul class="tiers" aria-label="Points for each kind of answer">${Object.keys(TIERS).slice(1).map(t => `<li class="tier t-${t}">${TIERS[t].name} ${TIERS[t].pts}</li>`).join('')}</ul>
   <label class="who">Your name or nickname (optional)<input id="who" maxlength="40" autocomplete="nickname" value="${esc(store.name || '')}"></label>
   <p class="small">When you finish, your name, score and answers are sent to the people who make Unicue.</p>
   <div class="row"><button id="go">Start today’s climb</button><span class="small">${dateText(dayNo)}${streak() ? `, ${streak()}-day streak` : ''}</span></div><p class="small" id="said" role="status"></p>`;
   place(THEME.start); plant(null);
+  $('share').onclick = share;
   $('who').oninput = () => { store.name = $('who').value; save() };
   $('go').onclick = () => begin(todaySet, false);
 }
@@ -229,7 +243,7 @@ async function copy(text, box, note, ok) {
 
 function result() {
   const g = store.cur, h = height(g), top = h === THEME.top;
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb, not counted in your streak' : dateText(g.day)}</span></div>${flags(g)}
+  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb, not counted in your streak' : dateText(g.day)}</span>${SHARE}</div>${flags(g)}
   <p class="gain">${top ? 'You reached the summit' : 'You climbed to ' + feet(h)}</p>
   <p class="lead">${points(g)} points. ${top ? `The summit is ${feet(THEME.top)}.` : `The summit is ${feet(THEME.top - h)} above you.`}</p>
   <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">See your answers</button></div><button id="more" class="plain">Play another set</button><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;
@@ -249,6 +263,7 @@ function result() {
   <p class="note">This is a first playable version. The percentages are estimates, not counts from real players, and the prompts are still drafts.</p></div>`;
   climb(h); plant(g);
   send();
+  $('share').onclick = share;
   $('copy').onclick = () => copy(card(g), $('card'), $('said'), 'Copied. Paste it anywhere, it gives no answers away.');
   $('full').onclick = () => copy(report(g), $('report'), $('sent'), 'Copied with your answers. Send it to whoever invited you, not to other players.');
   $('mine').onclick = () => $('results').scrollIntoView({behavior:calm.matches ? 'auto' : 'smooth'});
