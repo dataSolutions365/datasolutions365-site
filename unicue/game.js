@@ -11,6 +11,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const THEMES = UnicueThemes, scene = UnicueScene;
 // Games from before there was a choice were all mountain climbs.
 const themeOf = g => THEMES[g.theme] || THEMES.mountain;
+// What the top line calls a game. An adventure with its own questions goes by its name.
+const title = g => g.practice ? themeOf(g).extra : g.own ? themeOf(g).name : dateText(g.day);
 const EMOJI = {none:'⬛', common:'⬜', uncommon:'🟩', rare:'🟨', ultra:'🟥', unique:'🟪'};
 const CHANCE = {rare:'about 1 to 5% of players', ultra:'under 1% of players', unique:'nobody we expected'};
 
@@ -81,15 +83,15 @@ async function begin(practice) {
   const b = $('go');
   b.disabled = true;
   $('said').textContent = 'Getting your prompts…';
-  let prompts, set;
+  let prompts, set, own;
   // An extra set is the one played before the set they just had, so repeats stay as far apart as they can
-  try { ({prompts, set} = await UnicueApi.call({do:'start', day:dayCode(dayNo), ...practice && {extra:true, after:store.cur?.set}})) }
+  try { ({prompts, set, own} = await UnicueApi.call({do:'start', day:dayCode(dayNo), theme:store.theme, ...practice && {extra:true, after:store.cur?.set}})) }
   catch {
     b.disabled = false;
     $('said').textContent = 'The prompts didn’t load. Check your connection and try again.';
     return;
   }
-  store.cur = {id:crypto.randomUUID(), theme:store.theme, day:dayNo, set, practice, prompts, ans:[], phase:'ask', end:0};
+  store.cur = {id:crypto.randomUUID(), theme:store.theme, day:dayNo, set, own, practice, prompts, ans:[], phase:'ask', end:0};
   $('results').innerHTML = '';
   scrollTo(0, 0);
   ask();
@@ -102,7 +104,7 @@ function ask() {
   scene.next(g.ans);
   // The player's own keyboard may fix spelling. autocomplete="off" would stop that on Android, so a name that is
   // never used twice keeps the browser from offering old answers instead.
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? themeOf(g).extra : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
+  $('panel').innerHTML = `<div class="top"><span>${title(g)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
   <div class="clock" id="clock"><b role="timer">25</b><h2>${esc(p.q)}</h2></div>
   <form id="f"><input id="answer" aria-label="Your answer" placeholder="One answer" name="a-${g.id}-${i}" maxlength="60" autocapitalize="off" autocorrect="on" spellcheck="true" enterkeyhint="send"><button>Lock in</button></form>
   <button class="plain" id="pass">Pass on this one</button>`;
@@ -141,7 +143,7 @@ function lock(text, late) {
 async function judge() {
   const g = store.cur, i = g.ans.length, check = text => UnicueApi.call({do:'check', id:g.prompts[i].id, text});
   let given = g.typed;
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? themeOf(g).extra : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
+  $('panel').innerHTML = `<div class="top"><span>${title(g)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
   <p class="lead" id="said" role="status">Checking your answer…</p>`;
   let a = {name:null, share:null, tier:'none'};
   try {
@@ -167,7 +169,7 @@ function tell(fresh) {
   const g = store.cur, a = g.ans.at(-1), last = g.ans.length === 7, theme = themeOf(g);
   const said = !a.given ? (a.late ? 'Time ran out.' : 'You passed.')
     : a.name ? `<b>${esc(a.name)}</b>, ${chance(a)}` : `“${esc(a.given)}” isn’t on our list, so it scores nothing for now.`;
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? themeOf(g).extra : dateText(g.day)}, prompt ${g.ans.length} of 7</span><span class="tools"><b>${points(g)} pts</b>${HELP}</span></div>${steps(g)}
+  $('panel').innerHTML = `<div class="top"><span>${title(g)}, prompt ${g.ans.length} of 7</span><span class="tools"><b>${points(g)} pts</b>${HELP}</span></div>${steps(g)}
   <div class="row">${chip(a.tier)}<b>+${TIERS[a.tier].pts} pts</b></div>
   <p class="gain" role="status">${theme.gain(g.ans)}</p>
   <p class="lead">${said}</p>
@@ -211,7 +213,7 @@ function compared({players, beat, place}) {
 function board(s, mine) {
   const line = p => `<li${p.you ? ' class="you"' : ''}><span>${p.place}</span><b>${p.name ? esc(p.name) : p.you ? 'You' : 'No name'}${p.you && p.name ? ' <i>(you)</i>' : ''}</b><span>${p.points} pts</span></li>`;
   return `<ol class="board">${s.top.map(line).join('')}${s.top.some(p => p.you) ? '' : line({place:s.place, name:(store.name || '').trim(), points:mine, you:true})}</ol>
-  <p class="note">${s.players === 1 ? '1 player has' : s.players.toLocaleString('en-US') + ' players have'} finished ${dateText(store.cur.day)}’s game. Extra sets don’t count.</p>`;
+  <p class="note">${s.players === 1 ? '1 player has' : s.players.toLocaleString('en-US') + ' players have'} finished ${dateText(store.cur.day)}’s ${store.cur.own ? themeOf(store.cur).name + ' ' : ''}game. Extra sets don’t count.</p>`;
 }
 async function scores(g) {
   let s = null;
@@ -243,7 +245,7 @@ async function copy(text, box, note, ok) {
 
 function result() {
   const g = store.cur, [headline, detail] = themeOf(g).result(g.ans);
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? `${themeOf(g).extra}, not counted in your streak` : dateText(g.day)}</span>${SHARE}</div>${steps(g)}
+  $('panel').innerHTML = `<div class="top"><span>${g.practice ? `${themeOf(g).extra}, not counted in your streak` : g.own ? `${themeOf(g).name}, ${dateText(g.day)}` : dateText(g.day)}</span>${SHARE}</div>${steps(g)}
   <p class="gain">${headline}</p>
   <p class="lead">${points(g)} points. ${detail}</p>${g.practice ? '' : '<p class="lead" id="beat" role="status"></p>'}
   <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">${g.practice ? 'See your answers' : 'See leaderboard'}</button></div><button id="more" class="plain">Play another set</button><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;

@@ -122,6 +122,7 @@ let data = null, missed = null, dirty = false, note = '', hush;
 const TABS = {dashboard:['Dashboard'], questions:['Questions'], missed:['Missed answers', 'Missed'], people:['People']};
 const STATUS = {review:'draft', game:'approved', aside:'aside'};
 const LISTS = {review:'To review', game:'In the game', aside:'Set aside'};
+const ADVENTURES = {'':'Daily game, for everyone', mountain:'Mountain Climb', space:'Space Launch', baseball:'Baseball', dig:'Treasure Dig', racing:'Racing', basketball:'Basketball', fishing:'Fishing Trip'};
 const listOf = status => Object.keys(STATUS).find(k => STATUS[k] === status);
 const of = status => data.prompts.filter(p => p.status === status);
 const low = s => s.slice(0, 1).toLowerCase() + s.slice(1);
@@ -168,33 +169,38 @@ function paged(room, bar, item, empty = '') {
 }
 
 /* ---------- questions ---------- */
-let side = 'review', search = '', open = null;
+// only: the adventure whose questions are listed, or 'all'
+let side = 'review', search = '', only = 'all', open = null;
 function stock() {
-  const waiting = of('approved').filter(p => p.set === null).length, days = Math.floor(waiting / 7);
-  return days ? `Enough approved for ${many(days, 'new day')}.`
-    : `Approve ${7 - waiting} ${waiting ? 'more ' : ''}for a new day. Until then, old days repeat.`;
+  const adventure = only === 'all' ? '' : only, mine = of('approved').filter(p => p.adventure === adventure);
+  const waiting = mine.filter(p => p.set === null).length, days = Math.floor(waiting / 7), name = adventure ? ADVENTURES[adventure] : 'the daily game';
+  return days ? `Enough approved for ${many(days, 'new day')} of ${name}.`
+    : `Approve ${7 - waiting} ${waiting ? 'more ' : ''}for a new day of ${name}. Until then, ${adventure && mine.length === waiting ? 'it shares the daily game' : 'old days repeat'}.`;
 }
 const when = p => p.status !== 'approved' ? '' : p.set === null ? 'Not played yet' : p.played ? `Last played ${date(p.played)}` : 'In the game';
 const EMPTY = {review:'Nothing to review. Add questions to see them here.', game:'Nothing is approved yet.', aside:'Questions you decide not to use are kept here.'};
 function questions(p, picked) {
   frame('questions', `<div class="two ${picked ? 'picked' : ''}"><section class="pane pick" aria-label="Lists">
   <div class="seg">${Object.entries(LISTS).map(([t, name]) => `<button data-list="${t}" aria-pressed="${t === side}">${name}<b>${of(STATUS[t]).length}</b></button>`).join('')}</div>
-  ${side === 'aside' ? '' : `<p class="soft">${stock()}</p>`}
+  ${side === 'aside' ? '' : '<p id="stock" class="soft"></p>'}
   <input id="search" type="search" aria-label="Find a question" placeholder="Find a question or category" value="${esc(search)}">
+  <select id="only" aria-label="Adventure"><option value="all">Every adventure</option>${Object.entries(ADVENTURES).map(([a, name]) => `<option value="${a}" ${a === only ? 'selected' : ''}>${name}</option>`).join('')}</select>
   <div class="fit"><div id="rows" class="list"></div></div><div class="pages"></div><button id="new" class="main">Add questions</button></section>
   <section id="edit" class="pane edit" aria-label="Question"><p class="soft empty">${of(STATUS[side]).length ? 'Pick a question to see its answers.' : EMPTY[side]}</p></section></div>`);
   const pane = app.querySelector('.pick');
   let some = [];
   const list = paged(pane.querySelector('.fit'), pane.querySelector('.pages'), i => {
     const x = some[i];
-    return `<button class="item" data-id="${x.id}" ${x.id === p?.id ? 'aria-current="true"' : ''}>${esc(x.question)}<span>${esc(x.category)}, ${many(x.answers, 'answer')}${when(x) && ', ' + low(when(x))}</span></button>`;
+    return `<button class="item" data-id="${x.id}" ${x.id === p?.id ? 'aria-current="true"' : ''}>${esc(x.question)}<span>${x.adventure ? ADVENTURES[x.adventure] : esc(x.category)}, ${many(x.answers, 'answer')}${when(x) && ', ' + low(when(x))}</span></button>`;
   }, '<p class="soft">No question here matches that.</p>');
   const draw = () => {
-    some = of(STATUS[side]).filter(x => (x.question + ' ' + x.category).toLowerCase().includes(search.trim().toLowerCase()));
+    if ($('stock')) $('stock').textContent = stock();
+    some = of(STATUS[side]).filter(x => (only === 'all' || x.adventure === only) && (x.question + ' ' + x.category).toLowerCase().includes(search.trim().toLowerCase()));
     list.set(some.length, Math.max(0, some.findIndex(x => x.id === p?.id)));
   };
   draw();
   $('search').oninput = () => { search = $('search').value; draw() };
+  $('only').onchange = () => { only = $('only').value; draw() };
   pane.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-list]'); if (b) { search = ''; visit(b.dataset.list) } };
   $('rows').onclick = e => { const b = e.target.closest('[data-id]'); if (b) visit('q' + b.dataset.id) };
   $('new').onclick = adding;
@@ -219,7 +225,7 @@ function editor(p) {
     : `<button id="approve" class="main">Approve${status === 'draft' && !isNew ? '<span class="long">&nbsp;and open next</span>' : ''}</button><button id="save">Save<span class="long">&nbsp;for later</span></button>${isNew || status === 'aside' ? '' : '<button id="aside">Don’t use</button>'}${status === 'aside' ? '<button id="restore">Move to review</button>' : ''}`}</div>`;
   const heading = () => {
     $('qtext').textContent = p.question || 'New question';
-    $('qabout').textContent = [p.category, isNew ? 'not saved yet' : {draft:'waiting for approval', approved:info ? low(when(info)) : 'approved', aside:'set aside'}[status]].filter(Boolean).join(', ');
+    $('qabout').textContent = [p.adventure && ADVENTURES[p.adventure], p.category, isNew ? 'not saved yet' : {draft:'waiting for approval', approved:info ? low(when(info)) : 'approved', aside:'set aside'}[status]].filter(Boolean).join(', ');
   };
   heading();
   chips = paged($('edit').querySelector('.fit'), $('turn'), i => {
@@ -234,8 +240,9 @@ function editor(p) {
     popup(`<form id="words" class="stack"><h2>${isNew ? 'Write a question' : 'Change the wording'}</h2>
     <label>Question<textarea id="question" rows="2" maxlength="200" placeholder="Name something you’d find at the beach" required>${esc(p.question)}</textarea></label>
     <label>Category<input id="category" list="cats" maxlength="40" value="${esc(p.category)}"><datalist id="cats">${CATEGORIES().map(c => `<option>${esc(c)}`).join('')}</datalist></label>
+    <label>Who gets it<select id="adventure" ${(p.set_no ?? null) === null ? '' : 'disabled'}>${Object.entries(ADVENTURES).map(([a, name]) => `<option value="${a}" ${a === p.adventure ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
     <div class="row"><button class="main">Done</button><button type="button" class="plain close">Cancel</button></div></form>`);
-    $('words').onsubmit = e => { e.preventDefault(); p.question = $('question').value.trim(); p.category = $('category').value.trim(); touched(); box.close(); heading() };
+    $('words').onsubmit = e => { e.preventDefault(); p.question = $('question').value.trim(); p.category = $('category').value.trim(); p.adventure = $('adventure').value; touched(); box.close(); heading() };
   };
   $('word').onclick = wording;
   $('add').onsubmit = e => {
@@ -258,7 +265,7 @@ function editor(p) {
     if (i >= 0) drawAnswers(i, true)
   });
   const save = async approve => {
-    const {prompt} = await api('save', {id:p.id, seen:p.updated_at, question:p.question, category:p.category, answers:p.answers, approve});
+    const {prompt} = await api('save', {id:p.id, seen:p.updated_at, question:p.question, category:p.category, adventure:p.adventure, answers:p.answers, approve});
     dirty = false;
     const next = approve && !isNew && status === 'draft' && nextDraft(p.id);
     await load();
@@ -273,7 +280,7 @@ function editor(p) {
   if (isNew) wording();
 }
 function nextDraft(id) {
-  const drafts = of('draft').map(p => p.id).filter(x => x !== id);
+  const drafts = of('draft').filter(p => p.id !== id && (only === 'all' || p.adventure === only)).map(p => p.id);
   return drafts.find(x => x > id) ?? drafts[0];
 }
 // Draws the answers, turned to the page with answer number i if given.
@@ -587,13 +594,13 @@ async function show() {
     if (!data) await load();
     if (!missed) await loadMissed();
     if (to[0] === 'q' || to === 'write') {
-      const prompt = to === 'write' ? {question:'', category:'', answers:[]} : (await api('get', {id:+to.slice(1)})).prompt;
+      const prompt = to === 'write' ? {question:'', category:'', adventure:only === 'all' ? '' : only, answers:[]} : (await api('get', {id:+to.slice(1)})).prompt;
       if (at !== to) return;
       if (prompt.status) side = listOf(prompt.status);
       questions(prompt, true);
     } else if (LISTS[to]) {
       // With room for both, the first question opens beside the list
-      const first = wide.matches && of(STATUS[to])[0], prompt = first ? (await api('get', {id:first.id})).prompt : null;
+      const first = wide.matches && of(STATUS[to]).find(p => only === 'all' || p.adventure === only), prompt = first ? (await api('get', {id:first.id})).prompt : null;
       if (at !== to) return;
       side = to;
       questions(prompt, false);
