@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Unicue</title>
-<meta name="description" content="Seven prompts, 25 seconds each. The rarer your right answer, the higher you climb.">
-<meta property="og:title" content="Unicue"><meta property="og:description" content="Seven prompts, 25 seconds each. The rarer your right answer, the higher you climb.">
+<meta name="description" content="Seven prompts, 25 seconds each. The rarer your right answer, the farther you go.">
+<meta property="og:title" content="Unicue"><meta property="og:description" content="Seven prompts, 25 seconds each. The rarer your right answer, the farther you go.">
 <meta property="og:image" content="https://datasolutions365.com/unicue/art/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#26245a">
@@ -19,6 +19,8 @@ h1{font-size:clamp(38px,12vw,64px);line-height:1;font-weight:800;letter-spacing:
 h2{font-size:clamp(28px,4vw,40px);line-height:1.12;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
 #stage{position:relative;z-index:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow:clip;background:var(--night)}
 #panel{position:relative;z-index:2;padding:max(16px,env(safe-area-inset-top)) max(18px,5vw) 12px;display:grid;gap:16px;align-content:start}
+#panel{background:var(--night)}
+#panel::after{content:"";position:absolute;left:0;right:0;top:100%;height:26vw;pointer-events:none;background:linear-gradient(var(--night),transparent)}
 #scene{position:relative;z-index:1;flex:1;min-height:94vw}
 #scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 #scene text{font:600 22px Outfit,Arial,sans-serif;fill:#fff}
@@ -42,6 +44,25 @@ button{font:700 18px/1 Outfit,Arial,sans-serif;min-height:58px;padding:0 26px;bo
 button:hover{background:#ff988a}button:active{transform:scale(.97)}button:disabled{opacity:.6;cursor:default}
 button.plain{background:none;color:inherit;font-weight:500;font-size:16px;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:rgba(255,255,255,.45);justify-self:start}
 button.line{background:rgba(255,255,255,.14);color:#fff}button.line:hover{background:rgba(255,255,255,.22)}
+.tools{display:flex;gap:10px;align-items:center;flex:none}
+button.help{width:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px;flex:none}
+#faq{width:min(640px,100vw - 24px);max-height:min(860px,100dvh - 24px);padding:0 24px 24px;border:0;border-radius:28px;background:#26245a;color:#e6e5fb;overflow:auto;overscroll-behavior:contain}
+#faq::backdrop{background:rgba(12,11,36,.7)}
+#faq .top{display:flex;position:sticky;top:0;background:#26245a;padding:20px 0 12px;z-index:1}
+#faq h2{font-size:28px;color:#fff}
+#faq .top button{min-height:44px;padding:0 18px;font-size:16px;border-radius:22px}
+#faq table{width:100%;margin:16px 0;border-collapse:collapse;font-size:16px}
+#faq th{text-align:left;font-weight:500;font-size:14px;color:var(--soft)}
+#faq th,#faq td{padding:6px 8px 6px 0}
+#faq th:last-child,#faq td:last-child{text-align:right;padding-right:0}
+#faq td:last-child{font-weight:700;color:#fff}
+#faq details{border-top:1px solid var(--line)}
+#faq summary{display:flex;justify-content:space-between;gap:16px;padding:14px 0;font-weight:600;color:#fff;cursor:pointer;list-style:none}
+#faq summary::-webkit-details-marker{display:none}
+#faq summary::after{content:"+";font-size:24px;line-height:1;color:var(--sun)}
+#faq [open]>summary::after{content:"–"}
+#faq details p,#faq ul{margin:0 0 16px}
+#faq ul{padding-left:20px}
 #share{min-height:44px;padding:0 18px;font-size:16px;font-weight:600;border-radius:22px;white-space:nowrap;flex:none}
 #said{overflow-wrap:anywhere}
 #said:empty,#saved:empty,#checked:empty{display:none}
@@ -51,7 +72,16 @@ input:focus-visible{outline-offset:0}
 .tier{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:600;font-size:15px;color:#1c1a48;white-space:nowrap;background:var(--none)}
 .t-none{color:#fff}.t-common{background:var(--common)}.t-uncommon{background:var(--uncommon)}.t-rare{background:var(--rare)}.t-ultra{background:var(--ultra)}.t-unique{background:var(--unique)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.tiers{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+.tiers{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
+.themes{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px}
+.themes legend{padding:0;margin-bottom:8px;font-size:15px;font-weight:500}
+.themes label{position:relative;display:grid;gap:6px;cursor:pointer;text-align:center;align-content:start;font-size:14px;font-weight:600;line-height:1.15;color:var(--soft)}
+.themes img{width:100%;height:auto;border-radius:16px;box-shadow:0 0 0 1px var(--line)}
+.themes input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.themes :checked~span{color:#fff}
+.themes :checked~img{box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--sun)}
+.themes :focus-visible~img{outline:3px solid #fff;outline-offset:6px}
+.tiers .tier{font-size:13px;padding:3px 10px}
 .small{font-size:15px;color:var(--soft)}
 #results{position:relative;z-index:3;padding:40px max(18px,5vw) 64px}
 #results:empty{display:none}
@@ -66,10 +96,12 @@ input:focus-visible{outline-offset:0}
 .card{white-space:pre-wrap;font:500 17px/1.55 Outfit,Arial,sans-serif;background:rgba(255,255,255,.1);border-radius:22px;padding:20px 24px;margin:0;user-select:all;overflow-wrap:anywhere;justify-self:start;max-width:100%}
 .stats{display:flex;flex-wrap:wrap;gap:8px 32px;color:var(--soft)}
 .stats b{font-size:30px;font-weight:800;margin-right:8px;color:#fff}
+@media(max-width:359px){h1{font-size:30px}.tools{gap:6px}#share{padding:0 12px;font-size:15px}}
 @media(min-width:820px) and (min-aspect-ratio:5/4){
  h1{font-size:clamp(52px,5.4vw,76px)}
  #stage{min-height:max(620px,100vh);justify-content:center;align-items:start}
- #panel{width:min(46vw,540px);margin:24px 0 24px max(24px,4.5vw);padding:32px;gap:20px;border-radius:36px;background:rgba(30,28,78,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 60px rgba(20,16,60,.35)}
+ #panel{width:min(46vw,540px);margin:24px 0 24px max(24px,4.5vw);padding:28px 32px;gap:18px;border-radius:36px;background:rgba(30,28,78,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 60px rgba(20,16,60,.35)}
+ #panel::after{display:none}
  .clock>b{background:radial-gradient(circle closest-side,#26245a 83%,transparent 85%),conic-gradient(var(--c,var(--sun)) calc(var(--p,1)*360deg),rgba(255,255,255,.16) 0)}
  #scene{position:absolute;inset:0;min-height:0}
 }
@@ -81,19 +113,47 @@ input:focus-visible{outline-offset:0}
  <div id="scene" aria-hidden="true">
  <svg id="art">
   <defs>
-   <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#26245a"/><stop offset="1" stop-color="#26245a" stop-opacity="0"/></linearGradient>
    <linearGradient id="tent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb05c"/><stop offset="1" stop-color="#f4505a"/></linearGradient>
    <linearGradient id="flag" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cdb2ff"/><stop offset="1" stop-color="#8b5cf0"/></linearGradient>
+   <clipPath id="justball"><circle r="26"/></clipPath>
   </defs>
-  <image id="mountain"/><rect id="sky" x="-10" y="-900" width="920" height="1710" fill="url(#fade)"/>
+  <image id="scenery"/>
   <path id="route" fill="none" stroke="#3a3478" stroke-opacity=".6" stroke-linecap="round"/>
   <path id="glow" fill="none" stroke="#fff" stroke-opacity=".75" stroke-linecap="round" stroke-linejoin="round"/>
   <path id="climbed" fill="none" stroke="#ff5a55" stroke-linecap="round" stroke-linejoin="round"/>
-  <g id="camps"></g><g id="planted"></g>
-  <g id="climber"><ellipse cx="4" cy="-1" rx="24" ry="5" fill="#1c1a48" opacity=".28"/><image id="hero" href="art/climber.webp" x="-23" y="-97" width="59" height="100"/></g>
+  <g id="back"></g><g id="marks"></g>
+  <g id="behind"></g>
+  <g id="hero"><ellipse id="shadow" cx="4" cy="-1" rx="24" ry="5" fill="#1c1a48" opacity=".28"/><image id="piece"/></g>
  </svg></div>
 </div>
 <section id="results" aria-live="polite"></section>
 </main>
-<script src="api.js?v=2"></script><script src="game.js?v=2"></script>
+<dialog id="faq" aria-labelledby="faqtitle">
+ <form method="dialog" class="top"><h2 id="faqtitle">How to play</h2><button class="line" autofocus>Close</button></form>
+ <p>You get seven prompts, like “Name a fruit that is red inside”. Give one right answer to each within 25 seconds. The fewer people who would say it, the more it scores.</p>
+ <table><thead><tr><th>Answer</th><th>Players who’d say it</th><th>Points</th></tr></thead><tbody>
+  <tr><td><span class="tier t-common">Common</span></td><td>Over 15%</td><td>10</td></tr>
+  <tr><td><span class="tier t-uncommon">Uncommon</span></td><td>5% to 15%</td><td>30</td></tr>
+  <tr><td><span class="tier t-rare">Rare</span></td><td>1% to 5%</td><td>60</td></tr>
+  <tr><td><span class="tier t-ultra">Ultra rare</span></td><td>Under 1%</td><td>100</td></tr>
+  <tr><td><span class="tier t-unique">Unique</span></td><td>Nobody we expected</td><td>150</td></tr>
+  <tr><td><span class="tier t-none">Miss</span></td><td>Wrong, passed or out of time</td><td>0</td></tr></tbody></table>
+ <details><summary>Does my adventure change the questions?</summary><p>No. Everyone gets the same questions and the same points, so scores are fair whichever adventure you pick. You choose one before you start and stay in it for all seven.</p></details>
+ <details><summary>What’s the goal of each adventure?</summary><ul>
+  <li><b>Mountain Climb:</b> reach the summit at 29,032 ft.</li>
+  <li><b>Space Launch:</b> fly past the Moon and Mars to the next galaxy.</li>
+  <li><b>Baseball:</b> score the most runs in seven at-bats.</li>
+  <li><b>Treasure Dig:</b> dig down to the lost crown.</li>
+  <li><b>Racing:</b> go from last on the grid to first.</li>
+  <li><b>Basketball:</b> sink the toughest shots you can.</li>
+  <li><b>Fishing Trip:</b> land the heaviest catch.</li></ul></details>
+ <details><summary>How often can I play?</summary><p>There’s one daily game, and a new one starts at midnight where you are. After that you can play another set in any adventure. Extra sets don’t count toward your streak or best score.</p></details>
+ <details><summary>What if I spell it wrong?</summary><p>Close is usually good enough. The game accepts small typos and words spelled the way they sound.</p></details>
+ <details><summary>Why did my right answer score nothing?</summary><p>It may not be on our list yet. We look at the answers people send and add good ones we missed.</p></details>
+ <details><summary>Can I pause, or change an answer?</summary><p>No. The clock keeps running once a question is on screen, and an answer is final when you lock it in. You can take a break between questions.</p></details>
+ <details><summary>Does sharing give away answers?</summary><p>“Copy result” shares only your score and colored squares. “Copy score and answers” includes your answers, so don’t post that one where other players will see it.</p></details>
+ <details><summary>What do you save?</summary><p>When you finish, we save your score, your answers and your name if you typed one. Your streak is kept only in this browser, so it won’t follow you to another device.</p></details>
+ <details><summary>Where do the percentages come from?</summary><p>For now they’re our estimates of what people would say, not counts from real players.</p></details>
+</dialog>
+<script src="api.js?v=4"></script><script src="themes.js?v=4"></script><script src="scene.js?v=4"></script><script src="game.js?v=4"></script>
 </body></html>
