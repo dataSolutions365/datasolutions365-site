@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unicue Sports</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#26245a"><link rel="icon" href="../art/icon.png"><link rel="apple-touch-icon" href="../art/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(#26245a,#33306f) #33306f;color:#fff;font:17px/1.45 Outfit,"Segoe UI",Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,6vw,64px) 18px 40px;display:grid;gap:14px}
+h1{font-size:clamp(38px,10vw,64px);line-height:1;font-weight:800;letter-spacing:-.045em;margin:0}p{margin:0;color:#dddcf6;max-width:34em}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:12px 0}
+nav a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(170px,26vh,340px);padding:18px;border-radius:22px;overflow:hidden;color:#fff;text-decoration:none;background:#17163d center/cover}
+nav a::before{content:"";z-index:1;position:absolute;inset:0;background:linear-gradient(transparent 25%,#17163de6 85%)}nav a:hover{filter:brightness(1.1)}
+nav b,nav span{position:relative;z-index:2}nav b{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.02em}nav span{font-size:15px;color:#e6e5fb}
+@media(min-width:900px){nav a{min-height:46vh}}
+:focus-visible{outline:3px solid #ffd05c;outline-offset:3px}.main{color:#ffd05c;font-weight:600;padding:10px 0;justify-self:start}
+</style></head><body><main>
+<h1>Unicue Sports</h1><p>Answer questions to make plays against the computer. Pick sports questions, another category or a mix.</p>
+<nav>
+<a href="baseball/" style="background-image:url(../art/ballpark-tall.webp);background-position:50% 76%"><b>Baseball</b><span>Three innings. Swing for contact or for power.</span></a>
+<a href="basketball/" style="background-image:url(../art/court-tall.webp);background-position:50% 72%"><b>Basketball</b><span>Four quarters. Beat the defense and the buzzer.</span></a>
+<a href="football/" id="fb"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><rect width="390" height="300" fill="#4a4286"/><path d="M0 96Q195 124 390 96V300H0Z" fill="#20704f"/><path d="M150 112h90l150 188H0Z" fill="#2f9467"/><path d="M137 128h116M116 154h158M88 190h214M48 240h294" stroke="#fff" stroke-width="2.500" opacity=".7"/><path d="M195 116V84M161 24v60h68V24" fill="none" stroke="#ffd05c" stroke-width="5"/><g transform="translate(195 196) rotate(-24) scale(1.35)"><path d="M-29 0Q0-33 29 0Q0 33-29 0Z" fill="#8f4526"/><path d="M-29 0Q0-33 29 0Q0 9-29 0Z" fill="#b9683a"/><path d="M-10-6H10M-6-10v8M0-10v8M6-10v8" stroke="#fff" stroke-width="2.300" stroke-linecap="round"/></g></svg><b>Football</b><span>Run, pass or kick. Watch the wind.</span></a>
+</nav>
+<a class="main" href="../">Play the daily game</a>
+</main></body></html>
