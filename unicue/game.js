@@ -20,7 +20,6 @@ const THEME = {
   line:{none:'You slipped, but the rope held', common:'Up 100 ft', uncommon:'Up 500 ft', rare:'Up 1,500 ft', ultra:'Up 3,000 ft', unique:'Up 4,000 ft, and a flag planted'},
   camps:[['Base camp',17598],['Camp 1',19900],['Camp 2',21300],['Camp 3',24000],['Camp 4',26000]]
 };
-const COLOR = {common:'#fff', uncommon:'#35b86b', rare:'#ffd23a', ultra:'#f2412a', unique:'#a45cf0'};
 const EMOJI = {none:'⬛', common:'⬜', uncommon:'🟩', rare:'🟨', ultra:'🟥', unique:'🟪'};
 const CHANCE = {rare:'about 1 to 5% of players', ultra:'under 1% of players', unique:'nobody we expected'};
 
@@ -40,21 +39,48 @@ const streak = () => { let n = 0, d = store.days[dayNo] ? dayNo : dayNo - 1; whi
 const best = () => Math.max(0, ...Object.values(store.days).map(points));
 
 /* ---------- scene ---------- */
-const route = $('route'), LEN = route.getTotalLength();
+// Two pictures of the same mountain. Each lists the points its trail runs through, from base camp to summit.
+const ART = {
+  wide:{file:'mountain-wide', w:1600, h:900, view:'0 0 1600 900', fit:'xMaxYMid slice', size:.95,
+    trail:[[905,806],[1040,764],[1148,712],[1166,676],[1094,646],[1020,606],[992,566],[1046,520],[1106,482],[1176,414],[1144,376],[1112,350],[1142,298],[1161,245],[1170,201]]},
+  tall:{file:'mountain-tall', w:900, h:1600, view:'0 0 900 1500', fit:'xMidYMax slice', size:1.6,
+    trail:[[290,1438],[430,1408],[560,1360],[592,1320],[500,1292],[412,1248],[372,1200],[435,1150],[512,1106],[596,1030],[555,988],[522,958],[553,900],[574,845],[585,784]]}
+};
+const roomy = matchMedia('(min-width:820px) and (min-aspect-ratio:5/4)');
+const route = $('route');
+let LEN = 0, size = 1, shown = THEME.start;
 const at = ft => route.getPointAtLength(LEN * (ft - THEME.start) / (THEME.top - THEME.start));
-let shown = THEME.start;
-$('camps').innerHTML = THEME.camps.map(([name, ft], i) => {
-  const p = at(ft), left = i % 2 === 0 && i > 0;
-  return `<g transform="translate(${p.x} ${p.y})"><path d="M-17 4L0-20 17 4Z" fill="#f2412a"/><path d="M0-20L17 4H4Z" fill="#a92614"/><path d="M-4 4L0-9 4 4Z" fill="#0c1d47"/>
-  <text x="${i ? (left ? -26 : 26) : 0}" y="${i ? 4 : 32}" text-anchor="${i ? (left ? 'end' : 'start') : 'middle'}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${name}</text></g>`;
-}).join('');
+const smooth = p => p.slice(1).reduce((d, b, i) => {
+  const a = p[i], z = p[i - 1] || a, n = p[i + 2] || b;
+  return d + `C${a[0] + (b[0] - z[0]) / 6} ${a[1] + (b[1] - z[1]) / 6} ${b[0] - (n[0] - a[0]) / 6} ${b[1] - (n[1] - a[1]) / 6} ${b}`;
+}, 'M' + p[0]);
+function setScene() {
+  const a = ART[roomy.matches ? 'wide' : 'tall'];
+  size = a.size;
+  $('art').setAttribute('viewBox', a.view);
+  $('art').setAttribute('preserveAspectRatio', a.fit);
+  const m = $('mountain');
+  m.setAttribute('href', `art/${a.file}.webp`); m.setAttribute('width', a.w); m.setAttribute('height', a.h);
+  $('sky').style.display = roomy.matches ? 'none' : '';
+  route.setAttribute('d', smooth(a.trail));
+  route.setAttribute('stroke-width', 4 * size); route.setAttribute('stroke-dasharray', `.1 ${10 * size}`);
+  $('glow').setAttribute('stroke-width', 9 * size); $('climbed').setAttribute('stroke-width', 4.5 * size);
+  LEN = route.getTotalLength();
+  $('camps').innerHTML = THEME.camps.map(([name, ft], i) => {
+    const p = at(ft), wide = name.length * 11.5 + 24, x = i % 2 ? 32 : -32 - wide;
+    return `<g transform="translate(${p.x} ${p.y}) scale(${size * .8})"><ellipse cy="2" rx="27" ry="5" fill="#1c1a48" opacity=".25"/><path d="M-24 2Q-19-29 0-31Q19-29 24 2Z" fill="url(#tent)"/><path d="M0-31Q19-29 24 2H9Q8-20 0-31Z" fill="#c22f4e" opacity=".5"/><path d="M-9 2Q-7-15 0-21Q6-14 8 2Z" fill="#fff0b8"/>
+    <rect x="${x}" y="-29" width="${wide}" height="32" rx="16" fill="#26245a" fill-opacity=".85"/><text x="${x + wide / 2}" y="-6" text-anchor="middle">${name}</text></g>`;
+  }).join('');
+}
 function place(ft) {
+  const back = ft < shown;
   shown = ft;
-  const p = at(ft), stop = LEN * (ft - THEME.start) / (THEME.top - THEME.start);
-  $('climber').setAttribute('transform', `translate(${p.x} ${p.y}) scale(1.25)`);
-  let d = 'M120 652';
-  for (let l = 0; l <= stop; l += 6) { const q = route.getPointAtLength(l); d += `L${q.x.toFixed(1)} ${q.y.toFixed(1)}` }
-  $('climbed').setAttribute('d', stop > 3 ? d : '');
+  const p = at(ft), stop = LEN * (ft - THEME.start) / (THEME.top - THEME.start), ahead = route.getPointAtLength(Math.min(LEN, stop + 12));
+  const left = ahead.x < p.x - 2 && !back;
+  $('climber').setAttribute('transform', `translate(${p.x} ${p.y}) scale(${left ? -size : size} ${size})`);
+  let d = '';
+  for (let l = 0; l <= stop; l += 6) { const q = route.getPointAtLength(l); d += `${l ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}` }
+  for (const id of ['glow', 'climbed']) $(id).setAttribute('d', stop > 3 ? d : '');
 }
 function plant(g) {
   let ft = THEME.start, out = '';
@@ -62,7 +88,7 @@ function plant(g) {
     ft = Math.min(THEME.top, ft + THEME.step[a.tier]);
     if (a.tier === 'unique' || (ft === THEME.top && !out.includes('top'))) {
       const p = at(ft);
-      out += `<g class="${ft === THEME.top ? 'top' : ''}" transform="translate(${p.x - 16} ${p.y})"><path d="M0 2V-58" stroke="#0c1d47" stroke-width="4" stroke-linecap="round"/><path d="M0-58Q-14-64-24-56T-46-56V-34Q-34-40-24-34T0-36Z" fill="#a45cf0"/></g>`;
+out += `<g class="${ft === THEME.top ? 'top' : ''}" transform="translate(${p.x - 14 * size} ${p.y}) scale(${size})"><path d="M0 2V-62" stroke="#26245a" stroke-width="4" stroke-linecap="round"/><path d="M0-62Q-14-68-26-60T-48-60V-34Q-36-40-26-34T0-36Z" fill="url(#flag)"/></g>`;
     }
   }
   $('planted').innerHTML = out;
@@ -77,14 +103,8 @@ function climb(to) {
   };
   requestAnimationFrame(step);
 }
-function flags(g) {
-  const y = x => 10 + 34 * (1 - ((x - 260) / 260) ** 2);
-  return `<svg id="flags" viewBox="0 0 520 88" role="img" aria-label="${g.ans.length} of 7 answered"><path d="M0 10Q260 78 520 10" fill="none" stroke="#fff" stroke-width="2.5"/>${[0,1,2,3,4,5,6].map(i => {
-    const x = 34 + i * 67, a = g.ans[i], y0 = y(x), y1 = y(x + 50), now = i === g.ans.length && g.phase === 'ask';
-    const fill = a && a.tier !== 'none' ? COLOR[a.tier] : 'var(--sky2)';
-    return `<path d="M${x} ${y0}L${x + 50} ${y1}V${y1 + 34}Q${x + 38} ${y1 + 41} ${x + 25} ${(y0 + y1) / 2 + 35}T${x} ${y0 + 34}Z" fill="${fill}" ${now ? 'stroke="#fff" stroke-width="3"' : ''}/>${a && a.tier === 'none' ? `<path d="M${x + 17} ${(y0 + y1) / 2 + 10}l16 16m0-16l-16 16" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` : ''}`;
-  }).join('')}</svg>`;
-}
+const steps = g => `<div class="steps" role="img" aria-label="${g.ans.length} of 7 answered">${[0,1,2,3,4,5,6].map(i =>
+  `<i ${g.ans[i] ? `style="background:var(--${g.ans[i].tier})"` : i === g.ans.length && g.phase === 'ask' ? 'class="now"' : ''}></i>`).join('')}</div>`;
 
 /* ---------- screens ---------- */
 const chip = t => `<span class="tier t-${t}">${TIERS[t].name}</span>`;
@@ -106,7 +126,7 @@ async function share() {
 function home() {
   $('results').innerHTML = '';
   $('panel').innerHTML = `<div class="top"><h1>Unicue</h1>${SHARE}</div>
-  <p class="lead">Seven prompts, 25 seconds each. Any right answer moves you up the mountain, and the answers fewest people think of move you furthest.</p>
+  <p class="lead">Seven prompts, 25 seconds each. Any right answer moves you up the mountain. The rarer it is, the higher you climb.</p>
   <ul class="tiers" aria-label="Points for each kind of answer">${Object.keys(TIERS).slice(1).map(t => `<li class="tier t-${t}">${TIERS[t].name} ${TIERS[t].pts}</li>`).join('')}</ul>
   <label class="who">Your name or nickname (optional)<input id="who" maxlength="40" autocomplete="nickname" value="${esc(store.name || '')}"></label>
   <p class="small">When you finish, your name, score and answers are sent to the people who make Unicue.</p>
@@ -137,9 +157,8 @@ function ask() {
   g.phase = 'ask';
   if (!g.end) g.end = Date.now() + SECONDS * 1000;
   save();
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb' : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${flags(g)}
-  <div class="clock" id="clock"><b role="timer">25</b><div class="rope"><i></i></div></div>
-  <h2>${esc(p.q)}</h2>
+  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb' : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
+  <div class="clock" id="clock"><b role="timer">25</b><h2>${esc(p.q)}</h2></div>
   <form id="f"><input id="answer" aria-label="Your answer" placeholder="One answer" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Lock in</button></form>
   <button class="plain" id="pass">Pass on this one</button>`;
   const input = $('answer');
@@ -149,12 +168,12 @@ function ask() {
   $('f').onsubmit = e => { e.preventDefault(); if (input.value.trim()) lock(input.value) };
   $('pass').onclick = () => lock('');
   cancelAnimationFrame(raf);
-  const num = $('clock').querySelector('b'), bar = $('clock').querySelector('i');
+  const num = $('clock').querySelector('b');
   const tick = () => {
     const left = g.end - Date.now();
     if (left <= 0) return lock(input.value, true);
     num.textContent = Math.ceil(left / 1000);
-    bar.style.transform = `scaleX(${left / SECONDS / 1000})`;
+    num.style.setProperty('--p', left / SECONDS / 1000);
     $('clock').classList.toggle('low', left < 6000);
     raf = requestAnimationFrame(tick);
   };
@@ -171,7 +190,7 @@ function lock(text, late) {
 // The clock has stopped by now, so a slow connection costs the player nothing.
 async function judge() {
   const g = store.cur, i = g.ans.length, given = g.typed;
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb' : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${flags(g)}
+  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb' : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
   <p class="lead" id="said" role="status">Checking your answer…</p>`;
   let a = {name:null, share:null, tier:'none'};
   try { if (given) a = await UnicueApi.call({do:'check', id:g.prompts[i].id, text:given}) }
@@ -190,7 +209,7 @@ function tell(fresh) {
   const g = store.cur, a = g.ans.at(-1), last = g.ans.length === 7, top = height(g) === THEME.top;
   const said = !a.given ? (a.late ? 'Time ran out.' : 'You passed.')
     : a.name ? `<b>${esc(a.name)}</b>, ${chance(a)}` : `“${esc(a.given)}” isn’t on our list, so it scores nothing for now.`;
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb' : dateText(g.day)}, prompt ${g.ans.length} of 7</span><b>${points(g)} pts</b></div>${flags(g)}
+  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb' : dateText(g.day)}, prompt ${g.ans.length} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
   <div class="row">${chip(a.tier)}<b>+${TIERS[a.tier].pts} pts</b></div>
   <p class="gain" role="status">${top ? 'You’re on the summit!' : THEME.line[a.tier]}</p>
   <p class="lead">${said}</p>
@@ -243,7 +262,7 @@ async function copy(text, box, note, ok) {
 
 function result() {
   const g = store.cur, h = height(g), top = h === THEME.top;
-  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb, not counted in your streak' : dateText(g.day)}</span>${SHARE}</div>${flags(g)}
+  $('panel').innerHTML = `<div class="top"><span>${g.practice ? 'Extra climb, not counted in your streak' : dateText(g.day)}</span>${SHARE}</div>${steps(g)}
   <p class="gain">${top ? 'You reached the summit' : 'You climbed to ' + feet(h)}</p>
   <p class="lead">${points(g)} points. ${top ? `The summit is ${feet(THEME.top)}.` : `The summit is ${feet(THEME.top - h)} above you.`}</p>
   <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">See your answers</button></div><button id="more" class="plain">Play another set</button><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;
@@ -272,6 +291,8 @@ function result() {
   if ($('check')) $('check').onclick = () => check(g);
 }
 
+setScene();
+roomy.onchange = () => { setScene(); place(shown); plant(store.cur && store.cur.ans.length ? store.cur : null) };
 const g = store.cur;
 if (g && g.day === dayNo && g.phase !== 'done') { place(height(g)); plant(g); ({ask, wait:judge, told:tell})[g.phase]() }
 else if (store.days[dayNo]) { store.cur = store.days[dayNo]; result() }
