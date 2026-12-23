@@ -100,14 +100,21 @@ function ask() {
   if (!g.end) g.end = Date.now() + SECONDS * 1000;
   save();
   scene.next(g.ans);
+  // The player's own keyboard may fix spelling. autocomplete="off" would stop that on Android, so a name that is
+  // never used twice keeps the browser from offering old answers instead.
   $('panel').innerHTML = `<div class="top"><span>${g.practice ? themeOf(g).extra : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
   <div class="clock" id="clock"><b role="timer">25</b><h2>${esc(p.q)}</h2></div>
-  <form id="f"><input id="answer" aria-label="Your answer" placeholder="One answer" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Lock in</button></form>
+  <form id="f"><input id="answer" aria-label="Your answer" placeholder="One answer" name="a-${g.id}-${i}" maxlength="60" autocapitalize="off" autocorrect="on" spellcheck="true" enterkeyhint="send"><button>Lock in</button></form>
   <button class="plain" id="pass">Pass on this one</button>`;
   const input = $('answer');
   if (g.typed) input.value = g.typed;
   input.focus({preventScroll:true});
-  input.oninput = () => { g.typed = input.value; save() };
+  // Keeps what was typed before the keyboard swapped a word, in case the swap was wrong. More typing means the player kept it.
+  input.onbeforeinput = e => { if (e.inputType === 'insertReplacementText') g.meant = input.value.trim() };
+  input.oninput = e => {
+    if (e.inputType !== 'insertReplacementText' && input.value.trim() !== g.typed?.trim()) g.meant = '';
+    g.typed = input.value; save();
+  };
   $('f').onsubmit = e => { e.preventDefault(); if (input.value.trim()) lock(input.value) };
   $('pass').onclick = () => lock('');
   cancelAnimationFrame(raf);
@@ -132,11 +139,19 @@ function lock(text, late) {
 }
 // The clock has stopped by now, so a slow connection costs the player nothing.
 async function judge() {
-  const g = store.cur, i = g.ans.length, given = g.typed;
+  const g = store.cur, i = g.ans.length, check = text => UnicueApi.call({do:'check', id:g.prompts[i].id, text});
+  let given = g.typed;
   $('panel').innerHTML = `<div class="top"><span>${g.practice ? themeOf(g).extra : dateText(g.day)}, prompt ${i + 1} of 7</span><b>${points(g)} pts</b></div>${steps(g)}
   <p class="lead" id="said" role="status">Checking your answer…</p>`;
   let a = {name:null, share:null, tier:'none'};
-  try { if (given) a = await UnicueApi.call({do:'check', id:g.prompts[i].id, text:given}) }
+  try {
+    if (given) a = await check(given);
+    // The keyboard may have turned a right answer into a wrong one, sometimes only as it was sent
+    if (given && !a.name && g.meant && g.meant !== given) {
+      const b = await check(g.meant);
+      if (b.name) { a = b; given = g.meant }
+    }
+  }
   catch {
     $('said').textContent = 'Your answer couldn’t be checked. It’s safe, and the clock is stopped.';
     $('panel').insertAdjacentHTML('beforeend', '<div class="row"><button id="again">Try again</button></div>');
@@ -144,7 +159,7 @@ async function judge() {
     return;
   }
   g.ans.push({given, name:a.name, share:a.share, tier:a.tier, late:g.late});
-  g.typed = ''; g.phase = 'told';
+  g.typed = g.meant = ''; g.phase = 'told';
   save();
   tell(true);
 }
