@@ -20,9 +20,9 @@ function keep(s) {
   try { session ? localStorage.setItem(STORE, JSON.stringify(session)) : localStorage.removeItem(STORE) } catch {}
 }
 class Problem extends Error { constructor(message, status) { super(message); this.status = status } }
-async function send(url, body, headers) {
+async function send(url, body, headers, wait = 30000) {
   let r;
-  try { r = await fetch(ROOT + url, {method:'POST', signal:AbortSignal.timeout(30000), headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify(body)}) }
+  try { r = await fetch(ROOT + url, {method:'POST', signal:AbortSignal.timeout(wait), headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify(body)}) }
   catch { throw new Problem('Couldn’t reach the server. Check your connection and try again.', 0) }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Problem(typeof data.error === 'string' ? data.error : 'Something went wrong. Please try again.', r.status);
@@ -50,7 +50,7 @@ async function fresh() {
 async function api(what, body = {}) {
   await fresh();
   if (!session) throw new Problem('Please sign in.', 401);
-  try { return await send('/functions/v1/bank', {do:what, ...body}, {Authorization:'Bearer ' + session.access}) }
+  try { return await send('/functions/v1/bank', {do:what, ...body}, {Authorization:'Bearer ' + session.access}, what === 'wikidata' ? 90000 : undefined) }
   catch (e) { if (e.status === 401) keep(null); throw e }
 }
 
@@ -169,7 +169,7 @@ function editor(p) {
   <label>Category<input id="category" list="cats" maxlength="40" value="${esc(p.category)}"><datalist id="cats">${CATEGORIES().map(c => `<option>${esc(c)}`).join('')}</datalist></label></div>
   <section class="stack"><h2>Answers that count</h2>
   <form id="add" class="add"><input id="more" aria-label="New answers" placeholder="Add answers, with commas between" autocomplete="off"><select id="rarity" aria-label="How rare">${tierOptions('rare')}</select><button>Add</button></form>
-  <p class="soft">Small typing mistakes and plurals are forgiven, so you don’t need to list them. Press an answer to change it.</p><div id="answers" class="stack"></div></section>
+  <p class="soft">Small typing mistakes and plurals are forgiven, so you don’t need to list them. Press an answer to change it.</p><div class="row"><button id="finder">Find more answers</button></div><div id="answers" class="stack"></div></section>
   <form id="test" class="box stack"><h3>Try an answer as a player would type it</h3><div class="row"><input id="typed" style="flex:1 1 200px" aria-label="Answer to try" maxlength="60" autocomplete="off"><button>Try it</button></div><p id="verdict" role="status"></p></form>
   <div class="bar stack">${SAID}<div class="row">${status === 'approved' ? '<button id="save" class="main">Save changes</button><button id="aside">Take out of the game</button>'
     : `<button id="approve" class="main">${status === 'draft' && !isNew ? 'Approve and open next' : 'Approve'}</button><button id="save">Save for later</button>${isNew || status === 'aside' ? '' : '<button id="aside">Don’t use</button>'}${status === 'aside' ? '<button id="restore">Move to review</button>' : ''}`}</div></div>`;
@@ -187,6 +187,7 @@ function editor(p) {
     $('more').value = ''; $('more').focus();
     drawAnswers();
   };
+  $('finder').onclick = e => busy(e.target, find);
   form('test', async () => {
     const text = $('typed').value.trim();
     if (!text) return;
@@ -247,6 +248,82 @@ function answer(i) {
       share:$('ashare').disabled ? (tier === a.tier ? a.share : null) : +$('ashare').value};
     touched(); box.close(); drawAnswers();
   };
+}
+
+/* ---------- finding more answers ---------- */
+// Wikidata is Wikipedia's free public database, so nothing here needs AI or costs anything.
+// Our server asks first. If Wikidata turns it away for being busy, this browser asks directly.
+async function wikidata(query) {
+  const {rows} = await api('wikidata', {query});
+  if (rows) return rows;
+  try {
+    const r = await fetch('https://query.wikidata.org/sparql?' + new URLSearchParams({query, format:'json'}), {signal:AbortSignal.timeout(30000)});
+    if (r.ok) return (await r.json()).results.bindings;
+  } catch {}
+  throw new Problem('Wikidata is slow or busy right now. Try again in a few minutes.', 0);
+}
+// Only kinds of things, such as cheese, not one particular thing.
+const topics = text => wikidata(`SELECT ?x ?name ?about WHERE { SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; wikibase:limit 20; mwapi:search ${JSON.stringify(text)}; mwapi:language "en". ?x wikibase:apiOutputItem mwapi:item. ?i wikibase:apiOrdinal true. }
+  ?x rdfs:label ?name. FILTER(LANG(?name) = "en") OPTIONAL { ?x schema:description ?about. FILTER(LANG(?about) = "en") }
+  FILTER EXISTS { ?x wdt:P279 ?kind } } ORDER BY ?i LIMIT 6`);
+// Items with an article in at least this many languages, best known first.
+const items = async (where, min) => (await wikidata(`SELECT ?name (MAX(?n) AS ?links) WHERE { ${where} ?x wikibase:sitelinks ?n. FILTER(?n >= ${min}) ?x rdfs:label ?name. FILTER(LANG(?name) = "en") } GROUP BY ?name ORDER BY DESC(?links) LIMIT 400`)).map(b => b.name.value);
+async function byTopic(id) {
+  const where = ways => ways.map(way => `{?x ${way} wd:${id}}`).join(' UNION ');
+  const direct = where(['wdt:P31', 'wdt:P279', 'wdt:P106']);
+  // Starting with the best known keeps huge topics, like mountains, quick enough
+  const known = await items(direct, 40).catch(() => []);
+  if (known.length >= 100) return known;
+  // Two smaller searches, so one slow one doesn't lose the other's results
+  const more = await Promise.allSettled([items(direct, 8), items(where(['wdt:P31/wdt:P279', 'wdt:P279/wdt:P279']), 8)]);
+  const all = [...new Set([known, ...more.map(m => m.value || [])].flat())];
+  if (!all.length && more.some(m => m.reason)) throw more.find(m => m.reason).reason;
+  return all.slice(0, 500);
+}
+const guess = question => question.trim().replace(/[.?!]+$/, '').replace(/^name\s+(?:(?:a|an|the|some)\s+)?(?:(?:famous|popular)\s+)?(?:(?:kind|type|style|sort)s?\s+of\s+)?/i, '');
+
+async function find() {
+  const p = open, ready = p.id === undefined ? {} : await api('lookup', {id:p.id});
+  popup(`<div class="stack"><h2>Find more answers</h2><p class="soft">This searches Wikidata, the free public database behind Wikipedia. It works for topics with a known list, like cheeses or lakes. It won’t help with everyday questions, like things in a purse.</p>
+  <form id="look" class="stack"><label>Topic<input id="topic" maxlength="80" value="${esc(guess($('question').value))}" required></label><div class="row"><button class="main">Search</button><button type="button" class="plain close">Cancel</button></div></form>
+  <p class="said" role="status"></p><div id="found" class="stack"></div></div>`);
+  // The box may be closed, or opened for something else, while a search is still running
+  const here = $('found'), still = () => box.open && here.isConnected;
+  const gather = async search => {
+    popupSay('Searching. Big topics can take half a minute.');
+    here.innerHTML = '';
+    const names = await search();
+    const {names:fresh} = names.length ? await api('sift', {id:p.id, answers:p.answers, names, topic:guess($('question').value) + ' ' + $('topic').value}) : {names:[]};
+    if (!still()) return;
+    popupSay(fresh.length ? '' : names.length ? 'Your list already has everything this found.' : 'Nothing found for that. Try another topic.');
+    if (fresh.length) choose(fresh);
+  };
+  const choose = names => {
+    here.innerHTML = `<form id="pick" class="stack"><h3>${many(names.length, 'answer')} your list doesn’t have, best known first</h3><p class="soft">Tick only the ones that are right for this question. Some won’t be.</p>
+    <div class="ticks">${names.map((n, i) => `<label><input type="checkbox" value="${i}">${esc(n[0].toUpperCase() + n.slice(1))}</label>`).join('')}</div>
+    <div class="row pickbar"><label>Add them as<select id="ptier">${tierOptions('ultra')}</select></label><button class="main" disabled>Add</button></div></form>`;
+    const ticked = () => [...here.querySelectorAll(':checked[type=checkbox]')].map(c => c.parentNode.textContent);
+    const add = here.querySelector('.main');
+    $('pick').onchange = () => { const n = ticked().length; add.disabled = !n; add.textContent = n ? `Add ${n}` : 'Add' };
+    $('pick').onsubmit = e => {
+      e.preventDefault();
+      const some = ticked();
+      p.answers.push(...some.map(name => ({name, also:[], tier:$('ptier').value})));
+      touched(); box.close(); drawAnswers();
+      say(`${many(some.length, 'answer')} added. Save to keep ${some.length === 1 ? 'it' : 'them'}.`, 'good');
+    };
+  };
+  form('look', async () => {
+    here.innerHTML = '';
+    popupSay('Searching…');
+    const some = await topics($('topic').value.trim());
+    if (!still()) return;
+    if (!some.length) return popupSay('No topic by that name. Try one or two plain words, like “cheese”.');
+    popupSay('');
+    here.innerHTML = `<h3>Which one do you mean?</h3><div class="list">${some.map(t => `<button type="button" class="item" data-q="${esc(t.x.value.split('/').pop())}">${esc(t.name.value)}<span></span><span>${esc(t.about?.value)}</span></button>`).join('')}</div>`;
+    here.onclick = e => { const b = e.target.closest('[data-q]'); if (b) busy(b, () => gather(() => byTopic(b.dataset.q)), popupSay) };
+  }, popupSay);
+  if (ready.where) busy($('look').querySelector('.main'), () => gather(() => items(ready.where, ready.min)), popupSay);
 }
 
 /* ---------- adding ---------- */
