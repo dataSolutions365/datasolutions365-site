@@ -266,7 +266,7 @@ const toCome = () => S.side ? S.end ? S.inn < INNINGS || S.score[0] === S.score[
 
 G = {
   title:'Unicue Baseball', sport:'Baseball',
-  intro:'Three innings against the computer. See the pitch, then swing for <b>contact</b> (multiple choice) or <b>power</b> (the rarer your answer, the farther it flies).',
+  intro:'Three innings against the computer. See the pitch, then swing for <b>contact</b> (multiple choice) or <b>power</b> (the rarer your answer, the farther it flies). <b>An inning ends at three outs or '+RUN_CAP+' runs,</b> whichever comes first, for you and the computer.',
   when: () => S.inn ? `${S.side ? 'Bottom' : 'Top'} ${nth(S.inn)}<br>${plural(S.h.outs, 'out')}` : '',
   start() { S.inn = 1; newInning() },
   asking: q => ({contact:`<b>${PITCHES[S.pitch].name}.</b> Swing for contact.`, power:`<b>${PITCHES[S.pitch].name}.</b> Swing for power. ${q.tries} strikes and you’re out.`, steal:'<b>Stealing second.</b> Be quick.', dive:'<b>Diving catch.</b> Get it right to make the out.'})[q.what],
@@ -288,18 +288,19 @@ G = {
     else if (r.ok) { count('dive', S.fly, strikeOut(h)); tag = 'Out'; head = 'What a catch!'; more = `You took away a ${HITNAME[S.fly].toLowerCase()}.` }
     else { n = Math.min(4, S.fly + 1); scored = count('hit', n, hit(h, n)); tag = 'Missed it'; head = 'It got by you'; more = `The ${HITNAME[S.fly].toLowerCase()} turned into a ${n === 4 ? 'home run around the bases' : HITNAME[n].toLowerCase()}.`; S.pts[1] += [0, 10, 30, 60, 100][n] }
     const runs = scored ? `<b>${plural(scored, 'run')} ${scored === 1 ? 'scores' : 'score'}.</b> ` : '';
-    const now = S.side && ahead() ? 'The computer has the lead, and that ends the game.' : h.outs >= 3 ? 'That’s three outs.' : h.runs >= RUN_CAP ? `${RUN_CAP} runs is the most in one inning, so the sides switch.` : `Now ${situation()}.`;
+    const now = S.side && ahead() ? 'The computer has the lead, and that ends the game.' : h.outs >= 3 ? 'That’s three outs.' : h.runs >= RUN_CAP ? `<span class="fire">${RUN_CAP}-run limit reached.</span> An inning ends at ${RUN_CAP} runs, even without three outs, so ${S.side ? 'the computer’s turn is over' : ahead() ? 'your last turn is over' : 'now the computer bats'}.` : `Now ${situation()}.`;
     return {tag, head, cls, more: `${more} ${runs}${now}`.trim(), next: toCome(), gain: scored ? '+' + scored : !S.side && h.outs > before ? 'out' : S.side && r.ok ? 'catch' : HITNAME[n] || (r.ok ? 'safe' : 'miss')};
   },
   views:{
     call: () => { const p = PITCHES[S.pitch], sky = SKIES[S.sky], easy = ['', 'An easy', 'A medium', 'A hard'][p.level];
       return `${board(G.when())}<h2 tabindex="-1">Here comes a ${p.name.toLowerCase()}</h2><p>${situation().replace(/^./, c => c.toUpperCase())}. ${p.tip}</p>
       <p class="info"><b>${sky.name}.</b> ${S.sky === 'clear' ? '' : sky.tip}${S.inn > INNINGS ? ' Extra inning: you start with a runner on second.' : ''}</p>
+      <p class="info"><b>${S.h.runs} of ${RUN_CAP} runs this inning.</b> At ${RUN_CAP}, the sides switch.</p>
       <div class="two">${choice('contact', 'Contact', `${easy} multiple choice. Right is a ${HITNAME[p.reach].toLowerCase()}, wrong is ${S.h.bases[0] && S.h.outs < 2 ? '<b>a double play</b>' : 'an out'}.`)}
       ${choice('power', 'Power', `Name anything that fits. Common is a fly out. Rarer goes for a double, triple or homer.`, 'pass')}
       ${canSteal(S.h) ? choice('steal', 'Steal second', 'Quick question, 10 seconds. Wrong and your runner is out.', 'blue wide') : ''}</div>` },
-    cpu: () => `${board(G.when())}<h2 tabindex="-1">${S.end ? S.side && ahead() ? 'The computer wins it' : 'You got them out!' : `Computer batting: ${situation()}`}</h2>
-      ${feed()}<div class="row">${S.end ? `<button id="next">${toCome()}</button>` : '<button id="skip" class="g">Skip ahead</button>'}</div>`,
+    cpu: () => `${board(G.when())}<h2 tabindex="-1">${S.end ? S.side && ahead() ? 'The computer wins it' : S.h.outs >= 3 ? 'You got them out!' : `The computer hit the ${RUN_CAP}-run limit` : `Computer batting: ${situation()}`}</h2>
+      ${S.end && !ahead() && S.h.outs < 3 ? `<p>An inning ends at ${RUN_CAP} runs, even without three outs.</p>` : ''}${feed()}<div class="row">${S.end ? `<button id="next">${toCome()}</button>` : '<button id="skip" class="g">Skip ahead</button>'}</div>`,
     dive: () => `${board(G.when())}<h2 tabindex="-1">The computer lines a ${HITNAME[S.fly].toLowerCase()}. Go for the diving catch?</h2><p>${situation().replace(/^./, c => c.toUpperCase())}. You get one of these each inning.</p>
       <div class="two">${choice('dive', 'Dive', 'Answer right and it’s an out. Wrong and they take an extra base.', 'pass')}${choice('safe', 'Play it safe', `Give up the ${HITNAME[S.fly].toLowerCase()}.`, 'g')}</div>`
   },
