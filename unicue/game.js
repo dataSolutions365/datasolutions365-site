@@ -61,9 +61,9 @@ function home(set = todaySet, practice = false) {
     `<label><input type="radio" name="theme" value="${id}" ${id === store.theme ? 'checked' : ''}><img src="art/pick-${id}.webp" alt="" width="300" height="200"><span>${t.name}</span></label>`).join('')}</fieldset>
   <p class="lead" id="lead"></p>
   <ul class="tiers" aria-label="Points for each kind of answer">${Object.keys(TIERS).slice(1).map(t => `<li class="tier t-${t}">${TIERS[t].name} ${TIERS[t].pts}</li>`).join('')}</ul>
-  ${practice ? '' : `<label class="who">Your name or nickname (optional)<input id="who" maxlength="40" autocomplete="nickname" value="${esc(store.name || '')}"></label>`}
+  ${practice ? '' : `<label class="who">Name for the leaderboard (optional)<input id="who" maxlength="40" autocomplete="nickname" value="${esc(store.name || '')}"></label>`}
   <div class="row"><button id="go"></button>${practice ? '<button id="back" class="plain">Back to today’s result</button>' : `<span class="small">${dateText(dayNo)}${streak() ? `, ${streak()}-day streak` : ''}</span>`}</div><p class="small" id="said" role="status"></p>
-  ${practice ? '' : '<p class="small">When you finish, your name, score and answers are sent to the people who make Unicue.</p>'}`;
+  ${practice ? '' : '<p class="small">Players see your name and score on today’s leaderboard. Only the people who make Unicue see your answers.</p>'}`;
   const pick = () => {
     const t = THEMES[store.theme];
     $('lead').textContent = t.lead;
@@ -172,7 +172,7 @@ function finish() {
 }
 // What gets sent for each finished game. The server works out the score itself.
 const row = g => ({
-  do:'finish', id:g.id, day:new Date(g.day * 864e5).toISOString().slice(0, 10), set:g.set, extra:g.practice,
+  do:'finish', id:g.id, day:new Date(g.day * 864e5).toISOString().slice(0, 10), set:g.set, extra:g.practice, board:true,
   player:(store.name || '').trim(), answers:g.ans.map(a => ({given:a.given, late:a.late}))
 });
 async function send() {
@@ -181,6 +181,29 @@ async function send() {
   say('Sending your answers…');
   say(await UnicueApi.sendAll(store.unsent, save) ? 'Your score and answers were sent. Thanks for testing!'
     : 'Your answers couldn’t be sent just now. They’ll be sent next time you open the game, or you can copy them below.');
+}
+/* ---------- today's scores ---------- */
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// A percentage means little with a handful of players, so it waits until there are ten others.
+function compared({players, beat, place}) {
+  const others = players - 1, all = others === 1 ? 'the other player' : `all ${others} other players`;
+  if (!others) return 'You’re the first to finish today. Come back later to see how others did.';
+  if (beat === others) return `You beat ${all} so far today!`;
+  if (!beat) return `You’re ${nth(place)} of ${players} players so far today.`;
+  return others < 10 ? `You beat ${beat} of ${others} other players so far today.` : `You beat ${Math.max(1, Math.floor(beat / others * 100))}% of players so far today.`;
+}
+function board(s, mine) {
+  const line = p => `<li${p.you ? ' class="you"' : ''}><span>${p.place}</span><b>${p.name ? esc(p.name) : p.you ? 'You' : 'No name'}${p.you && p.name ? ' <i>(you)</i>' : ''}</b><span>${p.points} pts</span></li>`;
+  return `<ol class="board">${s.top.map(line).join('')}${s.top.some(p => p.you) ? '' : line({place:s.place, name:(store.name || '').trim(), points:mine, you:true})}</ol>
+  <p class="note">${s.players === 1 ? '1 player has' : s.players.toLocaleString('en-US') + ' players have'} finished ${dateText(store.cur.day)}’s game. Extra sets don’t count.</p>`;
+}
+async function scores(g) {
+  let s = null;
+  try { ({scores:s} = await UnicueApi.call({do:'scores', id:g.id})) } catch {}
+  if (store.cur !== g || !$('board')) return;
+  if (!s) { $('board').innerHTML = '<p class="note">Today’s scores didn’t load. Open the game again to see them.</p>'; return }
+  $('beat').textContent = compared(s);
+  $('board').innerHTML = board(s, points(g));
 }
 const tally = g => Object.keys(TIERS).reverse().map(t => {
   const n = g.ans.filter(a => a.tier === t).length;
@@ -206,9 +229,10 @@ function result() {
   const g = store.cur, [headline, detail] = themeOf(g).result(g.ans);
   $('panel').innerHTML = `<div class="top"><span>${g.practice ? `${themeOf(g).extra}, not counted in your streak` : dateText(g.day)}</span>${SHARE}</div>${steps(g)}
   <p class="gain">${headline}</p>
-  <p class="lead">${points(g)} points. ${detail}</p>
-  <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">See your answers</button></div><button id="more" class="plain">Play another set</button><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;
-  $('results').innerHTML = `<div><h2>Your seven answers</h2>
+  <p class="lead">${points(g)} points. ${detail}</p>${g.practice ? '' : '<p class="lead" id="beat" role="status"></p>'}
+  <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">${g.practice ? 'See your answers' : 'See leaderboard'}</button></div><button id="more" class="plain">Play another set</button><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;
+  $('results').innerHTML = `<div>${g.practice ? '' : '<h2>Today’s leaderboard</h2><div id="board"><p class="note">Getting today’s scores…</p></div>'}
+  <h2>Your seven answers</h2>
   ${g.practice ? '' : `<div class="stats"><span><b>${streak()}</b>day streak</span><span><b>${best()}</b>best score</span></div>`}
   <ol>${g.ans.map((a, i) => {
     // Never show other possible answers here: players share this screen, and sets come round again.
@@ -223,7 +247,8 @@ function result() {
   <p class="note">Each square is one answer, in order: ${Object.keys(TIERS).map(t => `${EMOJI[t]} ${TIERS[t].name.toLowerCase()}`).join(', ')}.</p>
   <p class="note">This is a first playable version. The percentages are estimates, not counts from real players, and the prompts are still drafts.</p></div>`;
   scene.use(themeOf(g)); scene.still(g.ans);
-  send();
+  // The game has to be saved before it can be compared.
+  send().then(() => { if (!g.practice) scores(g) });
   $('share').onclick = share;
   $('copy').onclick = () => copy(card(g), $('card'), $('said'), 'Copied. Paste it anywhere, it gives no answers away.');
   $('full').onclick = () => copy(report(g), $('report'), $('sent'), 'Copied with your answers. Send it to whoever invited you, not to other players.');

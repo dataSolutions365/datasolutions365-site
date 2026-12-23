@@ -65,7 +65,7 @@ button.help{width:44px;min-height:44px;padding:0;border-radius:50%;font-size:20p
 #faq ul{padding-left:20px}
 #share{min-height:44px;padding:0 18px;font-size:16px;font-weight:600;border-radius:22px;white-space:nowrap;flex:none}
 #said{overflow-wrap:anywhere}
-#said:empty,#saved:empty,#checked:empty{display:none}
+#said:empty,#saved:empty,#beat:empty{display:none}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 input:focus-visible{outline-offset:0}
 .gain{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
@@ -91,6 +91,12 @@ input:focus-visible{outline-offset:0}
 #results li{padding:18px 20px;border-radius:22px;background:rgba(255,255,255,.07);display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-content:start}
 #results li p{grid-column:1/-1;color:var(--soft);font-size:15px}
 #results li .ans{font-size:22px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+#board{display:grid;gap:12px;max-width:640px}
+#results .board{grid-template-columns:1fr;gap:6px}
+#results .board li{grid-template-columns:2.2em 1fr auto;align-items:baseline;padding:12px 18px;border-radius:16px;font-variant-numeric:tabular-nums}
+.board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board i{font-style:normal;font-weight:500}
+#results .board .you{background:var(--sun);color:#24123a}
 #results .note{color:var(--soft);font-size:15px;max-width:66ch}
 [hidden]{display:none!important}
 .card{white-space:pre-wrap;font:500 17px/1.55 Outfit,Arial,sans-serif;background:rgba(255,255,255,.1);border-radius:22px;padding:20px 24px;margin:0;user-select:all;overflow-wrap:anywhere;justify-self:start;max-width:100%}
@@ -150,10 +156,11 @@ input:focus-visible{outline-offset:0}
  <details><summary>How often can I play?</summary><p>There’s one daily game, and a new one starts at midnight where you are. After that you can play another set in any adventure. Extra sets don’t count toward your streak or best score.</p></details>
  <details><summary>What if I spell it wrong?</summary><p>Close is usually good enough. The game accepts small typos and words spelled the way they sound.</p></details>
  <details><summary>Why did my right answer score nothing?</summary><p>It may not be on our list yet. We look at the answers people send and add good ones we missed.</p></details>
+ <details><summary>How does the leaderboard work?</summary><p>It shows the ten best daily games, and your own place if you’re not in the top ten. A new one starts each day. Extra sets don’t count. Players who leave the name box empty show as “No name”.</p></details>
  <details><summary>Can I pause, or change an answer?</summary><p>No. The clock keeps running once a question is on screen, and an answer is final when you lock it in. You can take a break between questions.</p></details>
  <details><summary>Does sharing give away answers?</summary><p>“Copy result” shares only your score and colored squares. “Copy score and answers” includes your answers, so don’t post that one where other players will see it.</p></details>
- <details><summary>What do you save?</summary><p>When you finish, we save your score, your answers and your name if you typed one. Your streak is kept only in this browser, so it won’t follow you to another device.</p></details>
+ <details><summary>What do you save?</summary><p>When you finish, we save your score, your answers and your name if you typed one. Other players can see your name and score on the leaderboard, but not your answers. A nickname is fine. Your streak is kept only in this browser, so it won’t follow you to another device.</p></details>
  <details><summary>Where do the percentages come from?</summary><p>For now they’re our estimates of what people would say, not counts from real players.</p></details>
 </dialog>
-<script src="api.js?v=4"></script><script src="themes.js?v=4"></script><script src="scene.js?v=4"></script><script src="game.js?v=4"></script>
+<script src="api.js?v=5"></script><script src="themes.js?v=5"></script><script src="scene.js?v=5"></script><script src="game.js?v=5"></script>
 </body></html>
