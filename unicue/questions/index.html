@@ -58,10 +58,16 @@ dialog{width:min(480px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:aut
 dialog::backdrop{background:rgba(12,11,36,.7)}
 .code{user-select:all;padding:14px 16px;border-radius:15px;background:rgba(255,255,255,.1);font-size:15px}
 pre{white-space:pre-wrap;margin:0;font:inherit}
+#found .item{background:rgba(255,255,255,.08)}#found .item:hover{background:rgba(255,255,255,.16)}
+.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px}
+.ticks label{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.ticks input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--coral)}
+.pickbar{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:12px 24px;background:var(--night);border-top:1px solid var(--line);align-items:end}
+.pickbar label{flex:1}
 [hidden]{display:none!important}
 @media(max-width:600px){.two,.add{grid-template-columns:1fr}.item{font-size:17px}}
 </style></head><body>
 <main id="app"><p class="soft">Opening…</p></main>
 <dialog id="box"></dialog>
-<script src="questions.js?v=1"></script>
+<script src="questions.js?v=2"></script>
 </body></html>
