@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unicue Basketball</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#26245a"><link rel="icon" href="../../art/icon.png"><link rel="apple-touch-icon" href="../../art/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+<style>
+/* Shared by the mini games: colors, type, buttons, scoreboard, timer and the two-part layout (#side and #pic). */
+:root{color-scheme:dark;--deep:#17163d;--night:#26245a;--soft:#c9c8ee;--coral:#ff8372;--sun:#ffd05c;--mint:#62dba8;--pale:#e9e9ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font:17px/1.45 Outfit,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+main{min-height:100%;display:flex;flex-direction:column;background:linear-gradient(var(--night),#33306f)}
+#side{padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;width:100%;max-width:560px;margin:0 auto}
+#pic{flex:1 0 270px;position:relative}#pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{display:flex;justify-content:space-between;align-items:center;background:rgba(12,11,40,.55);border-radius:14px;padding:8px 14px;font-weight:600}
+header b{font-size:26px;font-weight:800;margin-left:8px}header .on{color:var(--sun)}header small{color:var(--soft);font-size:14px;text-align:center;line-height:1.25;font-weight:500}
+h1{font-size:clamp(34px,9vw,52px);line-height:1.02;font-weight:800;letter-spacing:-.04em;margin:0}
+h2{font-size:clamp(23px,6.2vw,31px);line-height:1.14;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
+p{margin:0;color:#dddcf6}p b{color:#fff}
+button,input{font:inherit;border:0;border-radius:15px;min-height:50px;padding:11px 18px}
+button{cursor:pointer;background:var(--coral);color:#26164a;font-weight:600}button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}[tabindex="-1"]:focus{outline:0}
+.g{background:#48457c;color:#fff}.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1 1 170px;background:#fff;color:#26164a}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.3;padding:14px 16px}
+.two strong{font-size:23px;font-weight:700}.two span{font-weight:500;font-size:15px}.pass{background:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:7px 14px;background:#48457c;color:#fff;border-radius:99px}.chips [aria-pressed=true]{background:var(--sun);color:#26164a}
+.opts{display:grid;gap:9px}.opts button{text-align:left;background:var(--pale)}
+.q{display:flex;gap:14px;align-items:center}#t{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:23px;font-weight:600;background:conic-gradient(var(--sun) var(--p,100%),#48457c 0);position:relative;isolation:isolate}
+#t::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--night);z-index:-1}
+.tag{align-self:flex-start;border-radius:99px;padding:3px 13px;color:#26164a;font-weight:600;font-size:15px;background:var(--soft)}
+.common{background:var(--pale)}.uncommon,.right{background:var(--mint)}.rare{background:var(--sun)}.ultra,.td{background:var(--coral)}
+ol{margin:0;padding:0;list-style:none;font-size:15px;color:var(--soft);max-height:210px;overflow:auto;padding-right:10px}li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #48457c}li b{color:#fff;white-space:nowrap}
+@media(min-width:820px){main{flex-direction:row;height:100%}#side{width:44%;max-width:520px;margin:0;padding:28px;overflow:auto;justify-content:center}#pic{flex:1}}
+
+.offline{position:fixed;z-index:9;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;padding:12px 16px;border-radius:15px;background:#17163d;box-shadow:0 6px 30px #0008}
+.back{align-self:flex-start;color:var(--soft);font-weight:500;padding:8px 0;margin:-6px 0 -10px}
+.offline button{flex:none}
+
+#pic{overflow:hidden;background:#373870}#side{position:relative;z-index:1}
+.info{background:rgba(12,11,40,.55);border-radius:14px;padding:9px 14px;font-size:15px}.info b{color:var(--sun)}
+.fire{color:var(--sun);font-weight:600}.miss{color:var(--coral);font-weight:600}
+.wide{grid-column:1/-1}.blue{background:#8fd0ff}
+ol.log li b:first-of-type{white-space:normal}
+@media(max-width:380px){.two strong{font-size:20px}.two button{padding:12px}}
+</style></head><body><main><div id="side"></div><div id="pic"></div></main>
+<script>
+{
+// Shared by the mini games. The questions and answers live on the server; this asks it for one question at a time.
+//   const {quiz, open} = await Judge.list();       // ids, categories and levels
+//   const {q, a} = await Judge.ask(id);            // the wording, and four shuffled choices for multiple choice
+//   const r = await Judge.answer(id, text);        // multiple choice: {ok, right}. Open: {ok, name, tier}
+const ART = {"court":"../../art/court-tall.webp","player":"../../art/player.webp","rival":"../../art/rival.webp","basketball":"../../art/basketball.webp"};
+const TIERS = {none:{name:'Miss', pts:0}, common:{name:'Common', pts:10}, uncommon:{name:'Uncommon', pts:30}, rare:{name:'Rare', pts:60}, ultra:{name:'Ultra rare', pts:100}};
+const Judge = (() => {
+  const URL = 'https://msefwhitwijkpwwirdvn.supabase.co/functions/v1/mini', wait = ms => new Promise(r => setTimeout(r, ms));
+  // Tries three times, then waits for the player to press Try again.
+  async function call(body) {
+    for (;;) {
+      for (const pause of [0, 500, 1500]) {
+        await wait(pause);
+        try {
+          const r = await fetch(URL, {method:'POST', signal:AbortSignal.timeout(9000), headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+          if (r.ok) return await r.json();
+          if (r.status === 400) throw Object.assign(Error('refused'), {refused:true});
+        } catch (e) { if (e.refused) throw e }
+      }
+      await new Promise(again => {
+        const bar = document.createElement('div'); bar.className = 'offline'; bar.setAttribute('role', 'alert');
+        bar.innerHTML = '<span>Can’t reach the game right now.</span><button>Try again</button>';
+        bar.lastChild.onclick = () => { bar.remove(); again() }; document.body.append(bar);
+      });
+    }
+  }
+  return {list:() => call({do:'list'}), ask:id => call({do:'ask', id}), answer:(id, text) => call({do:'answer', id, text})};
+})();
+
+// Shared by the mini games. Draws questions so that none comes back until the others have been asked,
+// even after the page is closed. It knows nothing about any game's rules.
+//   const deck = Deck('unicue-mini-seen');
+//   const id = deck.draw(['id1', 'id2', ...]);   // ids of the questions that fit this moment; they must stay the same between releases
+function Deck(key) {
+  let seen = []; // oldest first
+  try { const s = JSON.parse(localStorage.getItem(key)); if (Array.isArray(s)) seen = s } catch {}
+  return {
+    // The ids that haven't been asked yet
+    fresh: ids => ids.filter(i => !seen.includes(i)),
+    draw(ids) {
+      const fresh = ids.filter(i => !seen.includes(i));
+      // All asked already: pick among the third asked longest ago
+      const from = fresh.length ? fresh : seen.filter(i => ids.includes(i)).slice(0, Math.ceil(ids.length / 3));
+      const id = from[Math.random() * from.length | 0];
+      seen = [...seen.filter(i => i !== id), id].slice(-3000);
+      try { localStorage.setItem(key, JSON.stringify(seen)) } catch {}
+      return id;
+    }
+  };
+}
+
+// Basketball rules, with no page code, so the numbers can be tested: node basketball/simulate.mjs
+const QUARTERS = 4, TURNS = 3, OT_TURNS = 2, HOT = 3;
+// How each defense changes your shots. drive and three are the level of the question: 1 easy, 2 medium, 3 hard.
+const DEFENSES = {
+  man:    {name:'Man to man', tip:'One defender. The lane is open.', drive:1, three:3, fast:1},
+  zone:   {name:'Zone', tip:'They crowd the basket, so a layup is hard and a three is easier.', drive:3, three:2, fast:1},
+  double: {name:'Double team', tip:'Two defenders on you. A common answer gets blocked.', drive:2, three:3, fast:1, block:true},
+  press:  {name:'Full-court press', tip:'They rush you. You get less time.', drive:1, three:2, fast:.6}
+};
+// Points for a jump shot by how rare the answer is. A rare one also earns a free throw.
+const JUMPER = {common:2, uncommon:3, rare:3, ultra:5};
+// Chances the computer scores 0, 2, 3 or 4 points each time it has the ball
+const SHOOTERS = {Rookie:[.50,.36,.12,.02], Pro:[.36,.40,.19,.05], Legend:[.18,.38,.32,.12]}, PAYS = [0, 2, 3, 4];
+const turnsIn = q => q > QUARTERS ? OT_TURNS : TURNS;
+const pickOf = (chances, r = Math.random()) => { let i = 0; while (i < chances.length - 1 && (r -= chances[i]) >= 0) i++; return i };
+// Points for a made shot: a hot hand and the last shot of a quarter each add one.
+const worth = (base, hot, buzzer) => base ? base + (hot ? 1 : 0) + (buzzer ? 1 : 0) : 0;
+
+// Shared by the baseball and basketball test games: asks the questions, runs the timer and shows the screens.
+// Each game sets G: name, intro, start(), play(question, result), views, acts, cpu(), stage {still, play}.
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const CATS = ['Animals', 'Food', 'Movies', 'Music', 'Geography', 'History', 'Science'];
+const LEVELS = ['Rookie', 'Pro', 'Legend'], MIX = 'Surprise me';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, any = list => list[Math.random() * list.length | 0];
+const deck = Deck('unicue-mini-seen');
+let G, S, clock = 0, auto = 0, frame = 0;
+
+/* ---------- questions ---------- */
+let QUIZ = [], OPEN = [], busy = false;
+const fits = x => S.cat === MIX ? x.cat === G.sport || CATS.includes(x.cat) : x.cat === S.cat, ids = list => list.map(x => x.id);
+// Draws an unasked question of the wanted level. When those have run out it takes the nearest level before it repeats one.
+function drawQuiz(level) {
+  const at = l => ids(QUIZ.filter(r => fits(r) && r.level === l));
+  for (const l of [level, ...[2, 1, 3].filter(l => l !== level)]) if (deck.fresh(at(l)).length) return deck.draw(at(l));
+  return deck.draw(at(level).length ? at(level) : ids(QUIZ.filter(fits)));
+}
+// Holds the buttons while the server works
+async function held(work) { busy = true; $('side').inert = true; try { return await work } finally { busy = false; $('side').inert = false } }
+// what: the play this question is for. level is for multiple choice; tries is how many wrong answers an open question allows.
+async function ask(what, {open = false, level = 2, secs, tries = 1, button = 'Go'}) {
+  if (busy) return;
+  const id = open ? deck.draw(ids(OPEN.filter(fits))) : drawQuiz(level), item = await held(Judge.ask(id));
+  S.q = {what, open, id, item, secs, tries, button, missed: []};
+  S.until = Date.now() + secs * 1000; S.ph = 'ask'; show();
+}
+const RARITY = {common:'a common', uncommon:'an uncommon', rare:'a rare', ultra:'an ultra rare'};
+// v is the text typed or picked, or null when time ran out with nothing picked.
+async function answer(v) {
+  if (S.ph !== 'ask' || busy) return;
+  const q = S.q, item = q.item, text = (v || '').trim(), left = S.until - Date.now(), late = left <= 0; let r;
+  clearInterval(clock);
+  const said = !text && q.open ? {ok:false, tier:'none'} : await held(Judge.answer(q.id, text));
+  if (q.open) {
+    if (!said.ok && text) {
+      if (!q.missed.includes(text)) q.missed.push(text);
+      if (!late && q.missed.length < q.tries) { S.until = Date.now() + left; return show() }
+    }
+    r = {ok: said.ok, tier: said.tier, pts: TIERS[said.tier].pts, given: said.ok ? text : q.missed.join(', ') || 'no answer', late: late && !said.ok,
+      line: said.ok ? `<b>${esc(said.name)}</b> is ${RARITY[said.tier]} answer.` : late ? 'You ran out of time.' : `<b>${esc(text)}</b> isn’t on our list.`};
+  } else r = {ok: said.ok, tier: said.ok ? 'right' : 'none', pts: said.ok ? 10 : 0, given: text || 'no answer', late: !text,
+    line: `${text ? '' : 'Out of time. '}<b>${esc(said.right)}</b> ${said.ok ? 'is right.' : 'was the answer.'}`};
+  S.pts[0] += r.pts;
+  S.res = {...r, ...G.play(q, r)}; S.log.push([item.q, r.given, r.ok, S.res.gain]);
+  S.ph = 'res'; show();
+}
+
+/* ---------- screens ---------- */
+const board = middle => `<header><span class="${S.side === 0 && S.ph !== 'over' ? 'on' : ''}">You<b>${S.score[0]}</b></span><small>${S.ph === 'over' ? 'Final score' : middle}</small><span class="${S.side === 1 && S.ph !== 'over' ? 'on' : ''}">${S.lvl}<b>${S.score[1]}</b></span></header>`;
+const choice = (id, name, text, cls = '') => `<button id="${id}" class="${cls}"><strong>${name}</strong><span>${text}</span></button>`;
+const VIEW = {
+  start: () => `<a class="back" href="../">All games</a><h1>${G.title}</h1><p>${G.intro}</p>
+    <h2 id="cq">Pick your questions</h2><div class="chips" role="group" aria-labelledby="cq">${[G.sport, ...CATS, MIX].map(c => `<button data-cat="${c}" aria-pressed="${c === S.cat}">${c}</button>`).join('')}</div>
+    <h2>Pick your opponent to start</h2><div class="row">${LEVELS.map(l => `<button data-lvl="${l}">${l}</button>`).join('')}</div>`,
+  ask: () => { const q = S.q, p = q.item, left = q.tries - q.missed.length;
+    return `${board(G.when())}<p>${G.asking(q)}</p><div class="q"><div id="t" role="timer"></div><h2>${esc(p.q)}</h2></div>` + (q.open
+      ? `${q.missed.length ? `<p role="status"><span class="miss">${esc(q.missed.at(-1))}</span> isn’t on our list. ${G.missed(left)}</p>` : ''}<form class="row"><input id="in" aria-label="Your answer" placeholder="One answer" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="go"><button>${q.button}</button></form>`
+      : `<div class="opts">${p.a.map((t, i) => `<button data-a="${i}">${esc(t)}</button>`).join('')}</div>`) },
+  res: () => { const r = S.res;
+    return `${board(G.when())}<span class="tag ${r.cls || (r.ok ? r.tier : '')}">${r.tag}</span><h1 tabindex="-1">${r.head}</h1><p>${r.line}${r.pts ? ` +${r.pts} answer points.` : ''}</p>${r.more ? `<p>${r.more}</p>` : ''}<div class="row"><button id="next">${r.next}</button></div>` },
+  over: () => { const [a, b] = S.score, [c, d] = S.pts, w = a - b || c - d;
+    return `${board()}<h1 tabindex="-1">${w > 0 ? 'You win!' : w < 0 ? 'The computer wins' : 'It’s a tie'}</h1><p>${a === b && w ? 'Still tied, so answer points decide it: ' : 'Answer points: '}<b>you ${c}, computer ${d}</b>.</p>
+    <ol class="log">${S.log.map(([q, x, ok, g]) => `<li><span>${esc(q)} <b style="color:${ok ? 'var(--mint)' : 'var(--coral)'}">${esc(x)}</b></span><b>${g}</b></li>`).join('')}</ol>
+    <div class="row"><button data-lvl="${S.lvl}">Play again</button><button id="menu" class="g">Change questions or opponent</button></div>` }
+};
+const feed = () => `<ol aria-live="polite">${S.cpu.map(([w, g]) => `<li><span>${w}</span><b>${g}</b></li>`).join('')}</ol>`;
+function show() {
+  clearInterval(clock); clearTimeout(auto);
+  $('side').innerHTML = (G.views[S.ph] || VIEW[S.ph])(); $('side').scrollTop = 0; if (S.ph !== 'cpu') scrollTo(0, 0);
+  if (S.ph === 'ask') {
+    const total = S.q.secs, tick = () => { const left = (S.until - Date.now()) / 1000; if (left <= 0) return answer(S.q.open ? $('in').value : null); $('t').textContent = Math.ceil(left); $('t').style.setProperty('--p', left / total * 100 + '%') };
+    clock = setInterval(tick, 200); tick(); $('in')?.focus({preventScroll:true});
+  } else if (S.ph !== 'start') $('side').querySelector('[tabindex]')?.focus({preventScroll:true});
+  if (S.ph === 'cpu' && !S.end) auto = setTimeout(() => { G.cpu(); show() }, S.cpu.length ? 1900 : 1200);
+  const a = S.anim; S.anim = null; cancelAnimationFrame(frame); a && !calm.matches && !document.hidden ? G.stage.play(a) : G.stage.still();
+}
+async function begin(lvl) { if (!QUIZ.length) { const l = await held(Judge.list()); QUIZ = l.quiz; OPEN = l.open } S = {ph:'start', lvl, cat:S.cat, side:0, score:[0, 0], pts:[0, 0], log:[], cpu:[]}; G.start(); show() }
+
+/* ---------- picture ---------- */
+// The tall scene is 900 by 1600. The part shown always spans its full width, set to keep the play in view.
+function scene(art, middle, label) {
+  $('pic').innerHTML = `<svg preserveAspectRatio="xMidYMid slice" font-family="Outfit,Arial" role="img" aria-label="${label}"><image href="${art}" width="900" height="1600"/><g id="sky"></g><g id="live"></g></svg>`;
+  const svg = $('pic').firstChild, fit = () => { const {clientWidth:w, clientHeight:h} = $('pic'); if (!w || !h) return; const tall = Math.min(1600, 900 * h / w); svg.setAttribute('viewBox', `0 ${Math.max(0, Math.min(1600 - tall, middle - tall / 2))} 900 ${tall}`) };
+  const watch = new ResizeObserver(fit); watch.observe($('pic')); fit();
+}
+function tween(ms, step, done) {
+  const t0 = performance.now(), f = t => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); step(k); if (k < 1) frame = requestAnimationFrame(f); else done?.() };
+  frame = requestAnimationFrame(f);
+}
+const mix = (a, b, k) => a + (b - a) * k, between = ([a, b], [c, d], k) => [mix(a, c, k), mix(b, d, k)];
+const ease = k => 1 - (1 - k) ** 2, part = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+
+/* ---------- start ---------- */
+function run(game) {
+  G = game; S = {ph:'start', cat:G.sport, score:[0, 0], side:0}; G.stage.init();
+  $('side').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || busy) return;
+    if (b.dataset.cat) { S.cat = b.dataset.cat; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b) }
+    else if (b.dataset.lvl) begin(b.dataset.lvl);
+    else if (b.dataset.a) answer(S.q.item.a[+b.dataset.a]);
+    else if (b.id === 'menu') { S = {ph:'start', cat:S.cat, score:[0, 0], side:0}; show() }
+    else if (b.id === 'skip') { while (!S.end && S.ph === 'cpu') G.cpu(); show() }
+    else if (G.acts[b.id]) G.acts[b.id]();
+  });
+  $('side').addEventListener('submit', e => { e.preventDefault(); if ($('in').value.trim()) answer($('in').value) });
+  addEventListener('keydown', e => { if (S.ph === 'ask' && !S.q.open && /^[1-4]$/.test(e.key)) answer(S.q.item.a[e.key - 1]) });
+  show();
+}
+
+// Basketball: the screens and the picture. The rules are in rules.js.
+const HOOP = [450, 1306], SHOTS = {drive:[[385, 1420], [515, 1420]], three:[[170, 1300], [730, 1300], [225, 1500], [675, 1500]], jump:[[325, 1440], [575, 1440]], bomb:[[450, 1185]], ft:[[450, 1500]]};
+const late = () => S.turn === turnsIn(S.qtr) - 1, hotNow = () => S.run >= HOT;
+const quarter = () => S.qtr > QUARTERS ? 'Overtime' : `Quarter ${S.qtr}`;
+const newTurn = () => { S.def = any(Object.keys(DEFENSES).filter(d => d !== S.def)); S.at = any(SHOTS.jump); S.ph = 'call' };
+const secs = (n, rush) => Math.min(Math.round(n * DEFENSES[S.def].fast), late() ? rush : 99);
+const plus = () => (hotNow() ? 1 : 0) + (late() ? 1 : 0);
+
+G = {
+  title:'Unicue Basketball', sport:'Basketball',
+  intro:'Four quarters against the computer, three shots each. Read the defense, then take a <b>layup</b> or a <b>three</b> (multiple choice), or a <b>jump shot</b> (the rarer your answer, the more it’s worth).',
+  when: () => S.qtr ? `${quarter()}<br>${S.side ? 'Computer’s' : 'Your'} ball` : '',
+  start() { S.qtr = 1; S.turn = 0; S.run = 0; newTurn() },
+  asking: q => ({drive:'<b>Layup.</b>', three:'<b>Three-pointer.</b>', jump:'<b>Jump shot.</b> One answer, so make it count.', ft:'<b>Free throw,</b> for 1 more point.', block:'<b>Contesting the shot.</b> Get it right to block it.'})[q.what] + (q.what !== 'ft' && q.what !== 'block' && late() ? ' Beat the buzzer!' : ''),
+  missed: () => '',
+  play(q, r) {
+    let tag, head, more = '', cls = '', got = 0, next = 'Next shot';
+    if (q.what === 'ft') { got = r.ok ? 1 : 0; tag = 'Free throw'; head = r.ok ? 'It’s good!' : 'Off the rim'; S.foul = false; S.anim = {to:'ft', ok:r.ok} }
+    else if (q.what === 'block') {
+      if (r.ok) { tag = 'No points'; head = 'Blocked!'; S.cpu.unshift(['You blocked it', '0']); S.anim = {to:'drive', ok:false, blocked:true} }
+      else { S.score[1] += 3; S.pts[1] += 30; tag = 'You fouled'; head = 'It counts, plus one'; more = 'The computer scores 2 and makes the free throw.'; S.cpu.unshift(['Layup and a foul', '+3']); S.anim = {to:'drive', ok:true} }
+      S.turn++; S.end = S.turn >= turnsIn(S.qtr); next = S.end ? afterThem() : 'Keep playing';
+      return {tag, head, more, next, gain:r.ok ? 'block' : 'miss'};
+    } else {
+      const blocked = q.what === 'jump' && r.tier === 'common' && DEFENSES[S.def].block, extra = plus();
+      const base = !r.ok || blocked ? 0 : q.what === 'jump' ? JUMPER[r.tier] : q.what === 'drive' ? 2 : 3;
+      got = worth(base, hotNow(), late());
+      tag = q.what === 'jump' ? r.ok ? TIERS[r.tier].name + ' answer' : 'Missed' : r.ok ? 'Right' : 'Missed';
+      head = blocked ? 'Blocked!' : !base ? r.late ? 'Too late' : q.what === 'drive' ? 'It rolls out' : 'Off the rim' : r.tier === 'ultra' ? 'From half court!' : late() ? 'At the buzzer!' : base === 3 ? 'Three!' : 'It’s in!';
+      if (blocked) more = 'A double team blocks common answers.';
+      else if (base) { more = `<b>${got} points</b>${extra ? `, with ${hotNow() && late() ? '1 for your hot hand and 1 for the buzzer' : hotNow() ? '1 extra for your hot hand' : '1 extra at the buzzer'}` : ''}.`; if (r.tier === 'rare') { S.foul = true; more += ' And you were fouled, so you get a free throw.' } }
+      const was = hotNow(); S.run = base ? S.run + 1 : 0;
+      if (!was && hotNow()) more += ` <span class="fire">${HOT} in a row. You’re on fire: every shot is worth 1 more until you miss.</span>`; else if (was && !base) more += ' Your hot streak is over.';
+      cls = r.tier === 'ultra' ? 'td' : ''; S.anim = {to:r.tier === 'ultra' && base ? 'bomb' : q.what, ok:!!base, blocked};
+    }
+    S.score[0] += got;
+    if (S.foul) next = 'Shoot the free throw'; else { S.turn++; S.end = S.turn >= turnsIn(S.qtr); if (S.end) next = 'Get back on defense' }
+    return {tag, head, cls, more, next, gain:got ? '+' + got : '0'};
+  },
+  views:{
+    call: () => { const d = DEFENSES[S.def], x = plus(), easy = ['', 'Easy', 'Medium', 'Hard'];
+      return `${board(G.when())}<h2 tabindex="-1">${d.name}</h2><p>${d.tip}</p>
+      <p class="info"><b>${late() ? 'Last shot of the quarter.' : `Shot ${S.turn + 1} of ${turnsIn(S.qtr)}.`}</b> ${late() ? 'Short clock, 1 extra point. ' : ''}${hotNow() ? '<span class="fire">You’re on fire: 1 extra point.</span>' : S.run ? `${S.run} in a row. ${HOT} makes you hot.` : ''}</p>
+      <div class="two">${choice('drive', `Layup, ${2 + x}`, `${easy[d.drive]} multiple choice.`)}${choice('three', `Three, ${3 + x}`, `${easy[d.three]} multiple choice.`)}
+      ${choice('jump', 'Jump shot', `Name anything that fits. Common ${d.block ? 'is blocked' : 2 + x}, uncommon ${3 + x}, rare ${3 + x} and a free throw, ultra rare ${5 + x}.`, 'pass wide')}</div>` },
+    cpu: () => `${board(G.when())}<h2 tabindex="-1">${S.end ? `End of ${S.qtr > QUARTERS ? 'overtime' : 'quarter ' + S.qtr}` : 'The computer has the ball'}</h2>${feed()}<div class="row">${S.end ? `<button id="next">${afterThem()}</button>` : '<button id="skip" class="g">Skip ahead</button>'}</div>`,
+    guard: () => `${board(G.when())}<h2 tabindex="-1">The computer drives at you. Go for the block?</h2><p>You get one of these each quarter.</p>
+      <div class="two">${choice('block', 'Block it', 'Answer right and it scores nothing. Wrong and it gets 3.', 'pass')}${choice('back', 'Stay back', 'Let it shoot. It might miss.', 'g')}</div>`
+  },
+  acts:{
+    drive: () => ask('drive', {level:DEFENSES[S.def].drive, secs:secs(15, 9)}),
+    three: () => ask('three', {level:DEFENSES[S.def].three, secs:secs(15, 9)}),
+    jump: () => ask('jump', {open:true, secs:secs(24, 15), button:'Shoot'}),
+    block: () => ask('block', {level:2, secs:12}),
+    back() { S.ph = 'cpu'; shoot(); show() },
+    next() {
+      if (S.foul) return ask('ft', {level:1, secs:10});
+      if (!S.end) { if (S.side) S.ph = 'cpu'; else newTurn(); return show() }
+      S.end = false; S.turn = 0;
+      if (!S.side) { S.side = 1; S.cpu = []; S.guard = Math.random() * turnsIn(S.qtr) | 0; S.ph = 'cpu' }
+      else { S.side = 0; if (S.qtr > QUARTERS || S.qtr === QUARTERS && S.score[0] !== S.score[1]) S.ph = 'over'; else { S.qtr++; newTurn() } }
+      show();
+    }
+  },
+  cpu() { if (S.turn === S.guard) { S.guard = -1; S.ph = 'guard' } else shoot() },
+  stage:{
+    init() { scene(ART.court, 1330, 'A rooftop basketball court at sunset') },
+    size:y => 1.6 * (1 - (1500 - y) * .0015),
+    man([x, y], mine, face = x > HOOP[0] ? -1 : 1) { const k = this.size(y); return `<g transform="translate(${x} ${y})"><ellipse rx="${26 * k}" ry="${7 * k}" opacity=".35"/><image href="${mine ? ART.player : ART.rival}" x="-24" y="-111" width="48.500" height="113" transform="scale(${face * k} ${k})"/></g>` },
+    hand([x, y], face = x > HOOP[0] ? -1 : 1) { const k = this.size(y); return [x + face * k * 14.5, y - 103 * k] },
+    ball([x, y], k) { return `<image href="${ART.basketball}" x="${x - 11 * k}" y="${y - 11 * k}" width="${22 * k}" height="${22 * k}"/>` },
+    // Where the other side stands. The defense you read on screen is the one you see.
+    guards([x, y], def) {
+      const s = x > HOOP[0] ? -1 : 1;
+      return def === 'zone' ? [[345, 1375], [450, 1400], [555, 1375]] : def === 'double' ? [[x + s * 78, y - 12], [x - s * 74, y + 8]] : def === 'press' ? [[x + s * 56, y + 4]] : [[x + s * 88, y - 10]];
+    },
+    paint(spot, def, ball) {
+      const mine = S.side === 0, men = [[spot, mine], ...(def ? this.guards(spot, def).map(p => [p, !mine, p[0] < spot[0] ? 1 : -1]) : [])];
+      $('live').innerHTML = men.sort((a, b) => a[0][1] - b[0][1]).map(m => this.man(...m)).join('') + ball;
+    },
+    def() { return S.ph === 'start' || S.ph === 'over' || S.foul ? '' : S.side ? 'man' : S.def },
+    still() { const at = S.at || SHOTS.jump[0]; this.paint(at, this.def(), this.ball(this.hand(at), this.size(at[1]))) },
+    play({to, ok, blocked}) {
+      const from = S.at || SHOTS.jump[0], spot = to === 'jump' ? from : any(SHOTS[to]), def = to === 'ft' ? '' : S.side ? 'man' : S.def, moved = spot === from ? 0 : .3; S.at = spot;
+      tween(1500, k => {
+        const m = moved ? ease(part(k, 0, moved)) : 1, at = between(from, spot, m), f = part(k, moved + .08, .85), a = this.hand(at), k0 = this.size(at[1]); let ball;
+        if (blocked) { const c = part(k, moved + .15, 1); ball = [a[0] + (a[0] > 450 ? 1 : -1) * 190 * c, a[1] - 60 * c + 230 * c * c] }
+        else if (f < 1) { const [x, y] = between(a, HOOP, f); ball = [x, y - 4 * 95 * f * (1 - f)] }
+        else { const d = part(k, .85, 1); ball = ok ? [450, 1306 + 70 * d] : [450 + 80 * d, 1306 - 50 * d + 130 * d * d] }
+        this.paint(at, def, this.ball(ball, mix(k0, 1.1, f)));
+      });
+    }
+  }
+};
+const afterThem = () => S.qtr > QUARTERS || S.qtr === QUARTERS && S.score[0] !== S.score[1] ? 'See the result' : S.qtr === QUARTERS ? 'Play overtime' : 'Next quarter';
+function shoot() {
+  const p = PAYS[pickOf(SHOOTERS[S.lvl])]; S.score[1] += p; S.pts[1] += p * 10;
+  S.cpu.unshift([p === 4 ? 'Three and a foul' : p === 3 ? 'Three-pointer' : p ? any(['Layup', 'Dunk', 'Jump shot']) : any(['Missed a jumper', 'Missed a three', 'Turned it over']), p ? '+' + p : '0']);
+  S.anim = {to:p >= 3 ? 'three' : p ? 'drive' : 'jump', ok:!!p}; S.turn++; S.end = S.turn >= turnsIn(S.qtr);
+}
+run(G);
+
+}
+</script></body></html>

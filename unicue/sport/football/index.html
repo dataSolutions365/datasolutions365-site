@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unicue Football</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#26245a"><link rel="icon" href="../../art/icon.png"><link rel="apple-touch-icon" href="../../art/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+<style>
+/* Shared by the mini games: colors, type, buttons, scoreboard, timer and the two-part layout (#side and #pic). */
+:root{color-scheme:dark;--deep:#17163d;--night:#26245a;--soft:#c9c8ee;--coral:#ff8372;--sun:#ffd05c;--mint:#62dba8;--pale:#e9e9ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font:17px/1.45 Outfit,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+main{min-height:100%;display:flex;flex-direction:column;background:linear-gradient(var(--night),#33306f)}
+#side{padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;width:100%;max-width:560px;margin:0 auto}
+#pic{flex:1 0 270px;position:relative}#pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{display:flex;justify-content:space-between;align-items:center;background:rgba(12,11,40,.55);border-radius:14px;padding:8px 14px;font-weight:600}
+header b{font-size:26px;font-weight:800;margin-left:8px}header .on{color:var(--sun)}header small{color:var(--soft);font-size:14px;text-align:center;line-height:1.25;font-weight:500}
+h1{font-size:clamp(34px,9vw,52px);line-height:1.02;font-weight:800;letter-spacing:-.04em;margin:0}
+h2{font-size:clamp(23px,6.2vw,31px);line-height:1.14;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
+p{margin:0;color:#dddcf6}p b{color:#fff}
+button,input{font:inherit;border:0;border-radius:15px;min-height:50px;padding:11px 18px}
+button{cursor:pointer;background:var(--coral);color:#26164a;font-weight:600}button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}[tabindex="-1"]:focus{outline:0}
+.g{background:#48457c;color:#fff}.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1 1 170px;background:#fff;color:#26164a}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.3;padding:14px 16px}
+.two strong{font-size:23px;font-weight:700}.two span{font-weight:500;font-size:15px}.pass{background:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:7px 14px;background:#48457c;color:#fff;border-radius:99px}.chips [aria-pressed=true]{background:var(--sun);color:#26164a}
+.opts{display:grid;gap:9px}.opts button{text-align:left;background:var(--pale)}
+.q{display:flex;gap:14px;align-items:center}#t{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:23px;font-weight:600;background:conic-gradient(var(--sun) var(--p,100%),#48457c 0);position:relative;isolation:isolate}
+#t::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--night);z-index:-1}
+.tag{align-self:flex-start;border-radius:99px;padding:3px 13px;color:#26164a;font-weight:600;font-size:15px;background:var(--soft)}
+.common{background:var(--pale)}.uncommon,.right{background:var(--mint)}.rare{background:var(--sun)}.ultra,.td{background:var(--coral)}
+ol{margin:0;padding:0;list-style:none;font-size:15px;color:var(--soft);max-height:210px;overflow:auto;padding-right:10px}li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #48457c}li b{color:#fff;white-space:nowrap}
+@media(min-width:820px){main{flex-direction:row;height:100%}#side{width:44%;max-width:520px;margin:0;padding:28px;overflow:auto;justify-content:center}#pic{flex:1}}
+
+.offline{position:fixed;z-index:9;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;padding:12px 16px;border-radius:15px;background:#17163d;box-shadow:0 6px 30px #0008}
+.back{align-self:flex-start;color:var(--soft);font-weight:500;padding:8px 0;margin:-6px 0 -10px}
+.offline button{flex:none}
+
+#field{position:absolute;inset:0;overflow:hidden}#wx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#wx::before{content:"";position:absolute;inset:-240px -120px 0;opacity:0;animation:fall 1s linear infinite}
+#wx.Rain::before{opacity:.55;background:linear-gradient(100deg,transparent 48%,#dfe9ff 48% 52%,transparent 52%) 0 0/60px 60px;background-size:44px 80px;-webkit-mask:repeating-linear-gradient(0deg,#000 0 22px,transparent 22px 80px);mask:repeating-linear-gradient(0deg,#000 0 22px,transparent 22px 80px);animation-duration:.35s;--y:80px}
+#wx.Snow::before{opacity:.95;background:radial-gradient(circle at 20px 30px,#fff 2.6px,transparent 3.2px),radial-gradient(circle at 75px 90px,#fff 2px,transparent 2.6px),radial-gradient(circle at 105px 20px,#fff 3px,transparent 3.6px),radial-gradient(circle at 50px 115px,#fff 1.6px,transparent 2.2px);background-size:120px 120px;animation-duration:3.2s;--y:120px}
+@keyframes fall{to{transform:translate(var(--x,0),var(--y,80px))}}@media(prefers-reduced-motion:reduce){#wx::before{animation:none}}
+.two button.wide{grid-column:1/-1;background:#48457c;color:#fff}.two button.wide strong{font-size:19px}.fire{color:var(--sun);font-weight:600}.sky{font-size:15px}
+</style></head><body><main><div id="side"></div><div id="pic"><div id="field"></div><div id="wx"></div></div></main>
+<script>
+{
+// Shared by the mini games. The questions and answers live on the server; this asks it for one question at a time.
+//   const {quiz, open} = await Judge.list();       // ids, categories and levels
+//   const {q, a} = await Judge.ask(id);            // the wording, and four shuffled choices for multiple choice
+//   const r = await Judge.answer(id, text);        // multiple choice: {ok, right}. Open: {ok, name, tier}
+const TIERS = {none:{name:'Miss', pts:0}, common:{name:'Common', pts:10}, uncommon:{name:'Uncommon', pts:30}, rare:{name:'Rare', pts:60}, ultra:{name:'Ultra rare', pts:100}};
+const Judge = (() => {
+  const URL = 'https://msefwhitwijkpwwirdvn.supabase.co/functions/v1/mini', wait = ms => new Promise(r => setTimeout(r, ms));
+  // Tries three times, then waits for the player to press Try again.
+  async function call(body) {
+    for (;;) {
+      for (const pause of [0, 500, 1500]) {
+        await wait(pause);
+        try {
+          const r = await fetch(URL, {method:'POST', signal:AbortSignal.timeout(9000), headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+          if (r.ok) return await r.json();
+          if (r.status === 400) throw Object.assign(Error('refused'), {refused:true});
+        } catch (e) { if (e.refused) throw e }
+      }
+      await new Promise(again => {
+        const bar = document.createElement('div'); bar.className = 'offline'; bar.setAttribute('role', 'alert');
+        bar.innerHTML = '<span>Can’t reach the game right now.</span><button>Try again</button>';
+        bar.lastChild.onclick = () => { bar.remove(); again() }; document.body.append(bar);
+      });
+    }
+  }
+  return {list:() => call({do:'list'}), ask:id => call({do:'ask', id}), answer:(id, text) => call({do:'answer', id, text})};
+})();
+
+// Shared by the mini games. Draws questions so that none comes back until the others have been asked,
+// even after the page is closed. It knows nothing about any game's rules.
+//   const deck = Deck('unicue-mini-seen');
+//   const id = deck.draw(['id1', 'id2', ...]);   // ids of the questions that fit this moment; they must stay the same between releases
+function Deck(key) {
+  let seen = []; // oldest first
+  try { const s = JSON.parse(localStorage.getItem(key)); if (Array.isArray(s)) seen = s } catch {}
+  return {
+    // The ids that haven't been asked yet
+    fresh: ids => ids.filter(i => !seen.includes(i)),
+    draw(ids) {
+      const fresh = ids.filter(i => !seen.includes(i));
+      // All asked already: pick among the third asked longest ago
+      const from = fresh.length ? fresh : seen.filter(i => ids.includes(i)).slice(0, Math.ceil(ids.length / 3));
+      const id = from[Math.random() * from.length | 0];
+      seen = [...seen.filter(i => i !== id), id].slice(-3000);
+      try { localStorage.setItem(key, JSON.stringify(seen)) } catch {}
+      return id;
+    }
+  };
+}
+
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const YARDS = {common:2, uncommon:10, rare:20, ultra:35}, RUN = 7, LOSS = 5, SECS = {run:15, pass:25, kick:15, xp:15, two:15, trick:15, blitz:15};
+const TRICK = 25, SACK = 7, BLOWN = 15, HOT = 3, FAR = 60;
+const WORDS = {1:'an easy', 2:'a medium', 3:'a hard'}, KICKS = {Rookie:[.75,.5,.25], Pro:[.92,.72,.5], Legend:[.98,.88,.72]};
+const deck = Deck('unicue-mini-seen');
+// How often the computer gets a run right, and how rare its passes are: miss, common, uncommon, rare, ultra rare
+const LEVELS = {Rookie:[.6,[.30,.42,.17,.08,.03]], Pro:[.75,[.18,.30,.24,.18,.10]], Legend:[.9,[.10,.15,.22,.28,.25]]};
+const CATS = ['Football', 'Animals', 'Food', 'Movies', 'Music', 'Geography', 'History', 'Science', 'Surprise me'], TIER = ['none','common','uncommon','rare','ultra'];
+// Ids, categories and levels only. The server keeps the wording and the answers.
+let RUNS = [], ALL = [], busy = false;
+async function held(work) { busy = true; $('side').inert = true; try { return await work } finally { busy = false; $('side').inert = false } }
+let S = {ph:'start', cat:'Football'}, shown = 25, clock = 0, auto = 0, frame = 0;
+
+const mine = () => S.drv % 2 === 0;
+const spot = (p, me = mine()) => p === 50 ? 'the 50-yard line' : p < 50 ? `${me ? 'your' : 'its'} ${p}-yard line` : `${me ? "the computer's" : 'your'} ${100 - p}-yard line`;
+const nth = n => ['1st','2nd','3rd','4th'][n - 1];
+const downs = () => `${nth(S.down)} down, ${S.pos + S.need >= 100 ? 'goal to go' : S.need + ' to go'}`;
+// Wind and weather make a kick play longer than it is.
+const roll = () => { S.wind = {mph:3 + (Math.random() * 22 | 0), dir:['back','face','cross'][Math.random() * 3 | 0]} };
+const drag = () => Math.round(S.wind.mph * {back:-.4, face:.6, cross:.4}[S.wind.dir]) + {Clear:0, Rain:4, Snow:8}[S.sky];
+const kick = (yards = 117 - S.pos) => { const eff = Math.max(18, yards + drag()); return {yards, eff, level:eff <= 38 ? 1 : eff <= 48 ? 2 : 3} };
+const sky = () => `${S.sky === 'Clear' ? 'Clear night' : S.sky}, ${S.wind.mph} mph ${({back:'wind at the kicker\'s back', face:'wind in the kicker\'s face', cross:'crosswind'})[S.wind.dir]}`;
+const yd = n => Math.abs(n) + (Math.abs(n) === 1 ? ' yard' : ' yards');
+
+/* ---------- picture ---------- */
+const ballAt = (x, y, z, spin) => `<g transform="translate(${x} ${y}) scale(${z}) rotate(${-24 + spin})"><path d="M-29 0Q0-33 29 0Q0 33-29 0Z" fill="#8f4526"/><path d="M-29 0Q0-33 29 0Q0 9-29 0Z" fill="#b9683a"/><path d="M-19-8.500Q-16 0-19 8.500M19-8.500Q16 0 19 8.500" fill="none" stroke="#fff" stroke-width="3"/><path d="M-10-6H10M-6-10v8M0-10v8M6-10v8" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></g>`;
+function draw(ball) {
+  const H = 400, cam = ball - 17, f = y => { const k = 1 / (1 + Math.max(.02, y - cam) / 26); return {y:92 + (H - 92) * k, w:330 * k} };
+  const P = (x, y) => { const a = f(y); return (195 + x * a.w).toFixed(1) + ' ' + a.y.toFixed(1) };
+  const quad = (x0, x1, a, b, c, o = 1) => `<path d="M${P(x0,a)}L${P(x1,a)}L${P(x1,b)}L${P(x0,b)}Z" fill="${c}" opacity="${o}"/>`;
+  const far = f(112), g = f(110), u = g.w * .34;
+  let s = `<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#33306f"/><stop offset="1" stop-color="#a8688c"/></linearGradient><linearGradient id="st" x2="0" y2="1"><stop stop-color="#3b3777"/><stop offset="1" stop-color="#1c1a4a"/></linearGradient></defs><rect x="-500" y="-600" width="1400" height="900" fill="url(#sky)"/>`;
+  for (const x of [-150, 40, 350, 540]) s += `<path d="M${x} 150V-8" stroke="#1c1a4a" stroke-width="5"/><rect x="${x-24}" y="-26" width="48" height="22" rx="4" fill="#1c1a4a"/>` + [-15,-5,5,15].map(d => `<circle cx="${x+d}" cy="-19" r="3.6" fill="#fff6d6"/><circle cx="${x+d}" cy="-10" r="3.6" fill="#fff6d6"/>`).join('');
+  s += `<path d="M-500 20Q195 100 890 20V400H-500Z" fill="url(#st)"/>`;
+  for (let r = 0; r < 6; r++) for (let i = -48; i < 88; i++) { const x = i * 10 + (r % 2) * 5, n = (i * 37 + r * 91 + 9000) % 11, y = 62 + r * 11 - ((x - 195) / 695) ** 2 * 40; if (y < far.y + 2 || Math.abs(x - 195) > far.w) s += `<circle cx="${x}" cy="${y}" r="3.1" fill="${['#ff8372','#ffd05c','#e9e9ff','#6e69b5','#524d95','#6e69b5','#524d95','#ff8372','#524d95','#c9c8ee','#6e69b5'][n]}" opacity=".75"/>` }
+  s += `<rect x="-500" y="${far.y}" width="1400" height="600" fill="#20704f"/>` + quad(-1.07, 1.07, cam, 111, '#eef0ff', .95);
+  const a0 = Math.floor(cam / 5) * 5;
+  for (let y = Math.max(0, a0); y < 100; y += 5) s += quad(-1, 1, Math.max(cam, y), y + 5, (y / 5) % 2 ? '#2f9467' : '#2a875d');
+  if (cam < 0) s += quad(-1, 1, cam, 0, '#6e69b5');
+  s += quad(-1, 1, 100, 110, '#ff8372');
+  for (let y = Math.max(0, a0 + 5); y <= 100; y += 5) s += quad(-1, 1, y - .15, y + .15, '#fff', y % 10 ? .4 : .9);
+  for (let y = 10; y < 100; y += 10) { if (y < cam + 3) continue; const n = y > 50 ? 100 - y : y, a = f(y), k = a.w / 330; if (k > .27) for (const x of [-.66, .66]) s += `<text x="${195 + x * a.w}" y="${a.y - 6 * k}" font-size="${50 * k}" font-weight="800" fill="#fff" opacity=".85" text-anchor="middle">${n}</text>` }
+  if (S.need && S.pos + S.need < 100 && ['call','ask'].includes(S.ph) && !['xp','two'].includes(S.q?.kind) || S.ph === 'cpu' && S.pos + S.need < 100) s += quad(-1, 1, S.pos + S.need - .25, S.pos + S.need + .25, '#ffd05c');
+  s += quad(-1, 1, ball - .2, ball + .2, '#8fd0ff') + `<path d="M195 ${g.y}v${-u*.8}m${-u} ${-u*1.5}v${u*1.5}h${2*u}v${-u*1.5}" fill="none" stroke="#ffd05c" stroke-width="3.5"/>`;
+  if (S.wind) { const m = S.wind.mph, w = 8 + m * .7, d = S.wind.dir === 'back' ? .35 : S.wind.dir === 'face' ? -.35 : 1; for (const x of [-1, 1]) s += `<path d="M${195 + x * u} ${g.y - u * 2.3}l${w * d} ${9 - m * .3}v7L${195 + x * u} ${g.y - u * 2.3 + 7}Z" fill="#ff8372"/>` }
+  if (S.boot) { const {t, ok} = S.boot, a = f(ball), tx = 195 + (ok ? 0 : u * 1.7), ty = g.y - u * 1.6, z = 1 - .72 * t; s += ballAt(a.y && 195 + (tx - 195) * t, a.y - 16 + (ty - a.y + 16) * t - 330 * t * (1 - t) * .55, z, 900 * t); $('field').innerHTML = `<svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMid slice" font-family="Outfit,Arial" role="img" aria-label="Football field">${s}</svg>`; return }
+  const b = f(ball), up = S.fly || 0;
+  s += `<ellipse cx="195" cy="${b.y+3}" rx="${25 - up / 9}" ry="6" opacity=".35"/>${ballAt(195, b.y - 16 - up, 1, S.spin || 0)}`;
+  $('field').innerHTML = `<svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMid slice" font-family="Outfit,Arial" role="img" aria-label="Football field">${s}</svg>`;
+}
+function go(to) {
+  cancelAnimationFrame(frame);
+  if (S.boot && !calm.matches && !document.hidden) { const t0 = performance.now(), fly = t => { S.boot.t = Math.min(1, (t - t0) / 1100); draw(shown); if (S.boot.t < 1) frame = requestAnimationFrame(fly); else setTimeout(() => { S.boot = null; draw(shown) }, 500) }; frame = requestAnimationFrame(fly); return }
+  S.boot = null;
+  const from = shown, t0 = performance.now(), ms = 500 + Math.abs(to - from) * 22, high = S.air && to > from ? Math.min(120, (to - from) * 4) : 0;
+  const done = () => { S.fly = S.spin = 0; draw(shown = to) };
+  if (calm.matches || from === to || document.hidden) return done();
+  const step = t => { const k = Math.min(1, (t - t0) / ms); if (k === 1) return done(); S.fly = high * 4 * k * (1 - k); S.spin = high ? 360 * k : 0; shown = from + (to - from) * (1 - (1 - k) ** 2); draw(shown); frame = requestAnimationFrame(step) };
+  frame = requestAnimationFrame(step);
+}
+
+/* ---------- rules ---------- */
+async function start(lvl) { if (!RUNS.length) { const l = await held(Judge.list()); RUNS = l.quiz; ALL = l.open } S = {ph:'call', lvl, cat:S.cat, score:[0,0], pts:[0,0], drv:0, pos:25, down:1, need:10, log:[], hot:0, trick:1, sky:['Clear','Clear','Rain','Snow'][Math.random() * 4 | 0]}; roll(); shown = 25; show() }
+async function pick(kind) {
+  if (busy) return;
+  const fits = x => S.cat === 'Surprise me' ? CATS.includes(x.cat) : x.cat === S.cat, level = {run:[1,2], kick:[kick().level], xp:[kick(33).level], two:[3], trick:[3], blitz:[2]}[kind];
+  const id = deck.draw(level ? RUNS.filter(r => fits(r) && level.includes(r.level)).map(r => r.id) : ALL.filter(fits).map(p => p.id));
+  clearTimeout(auto);
+  S.q = {kind, id, ...await held(Judge.ask(id))}; S.until = Date.now() + SECS[kind] * 1000; S.ph = 'ask'; show();
+}
+// Moves the ball and works out what the play did.
+function move(gain, points) {
+  const who = S.drv % 2, was = S.pos; S.pts[who] += points;
+  S.pos = Math.max(1, Math.min(100, S.pos + gain)); const got = S.pos - was; S.need -= got;
+  if (S.pos === 100) { S.score[who] += 6; S.end = 'td'; return got }
+  S.first = S.need <= 0;
+  if (S.first) { S.down = 1; S.need = Math.min(10, 100 - S.pos) } else if (++S.down > 4) S.end = 'downs';
+  return got;
+}
+// v is the text typed or picked, or null when time ran out with nothing picked.
+async function answer(v) {
+  if (S.ph !== 'ask' || busy) return; clearInterval(clock);
+  const kind = S.q.kind, x = S.q; let res;
+  const said = kind === 'pass' && !(v || '').trim() ? {ok:false, tier:'none'} : await held(Judge.answer(x.id, (v || '').trim()));
+  if (kind === 'pass') {
+    const a = said, pts = TIERS[a.tier].pts, typed = (v || '').trim();
+    res = a.tier !== 'none' ? {tier:a.tier, gain:YARDS[a.tier], pts, tag:YARDS[a.tier] > 9 ? 'Caught!' : 'Short catch', sub:`<b>${esc(a.name)}</b> is ${({common:'a common',uncommon:'an uncommon',rare:'a rare',ultra:'an ultra rare'})[a.tier]} answer.`}
+      : typed ? {tier:'none', gain:0, pts:0, tag:'Incomplete', sub:`<b>${esc(typed)}</b> isn't on our list.`} : {tier:'none', gain:-LOSS, pts:0, tag:'Sacked', sub:'You ran out of time with no answer.'};
+    S.log.push([x.q, typed || 'no answer', a.tier !== 'none']);
+  } else {
+    const ok = said.ok, level = RUNS.find(r => r.id === x.id).level;
+    res = {tier:ok ? 'right' : 'none', ok, pts:ok ? 10 * level : 0, sub:`<b>${esc(said.right)}</b>${ok ? ' is right.' : v == null ? ' was the answer. You ran out of time.' : ' was the answer.'}`};
+    S.log.push([x.q, v ?? 'no answer', ok]);
+    if (kind === 'run') { res.gain = ok ? RUN : -LOSS; res.tag = ok ? 'Good run' : 'Tackled for a loss' }
+    if (kind === 'trick') { S.trick = 0; res.gain = ok ? TRICK : -10; res.tag = ok ? 'Trick play worked' : 'Trick play backfired' }
+  }
+  const ok = res.tier !== 'none', last = S.log.at(-1);
+  if (kind === 'blitz') {
+    S.pts[0] += res.pts; const got = move(ok ? -SACK : BLOWN, 0); S.cpu.unshift([ok ? 'Your blitz: sacked!' : 'Your blitz: burned', got]); S.blitz = ok ? 'Sacked! ' + res.sub : 'The blitz got burned. ' + res.sub;
+    last.push(ok ? 'sack' : 'burned'); S.air = !ok; if (S.end === 'td') cpuExtra(); S.ph = 'cpu'; return show();
+  }
+  if (kind === 'kick' || kind === 'xp' || kind === 'two') {
+    S.pts[0] += res.pts; const val = {kick:3, xp:1, two:2}[kind]; if (ok) S.score[0] += val;
+    if (kind !== 'two') S.boot = {t:0, ok};
+    if (kind === 'kick') S.end = ok ? 'fg' : 'miss'; else S.end = 'extra';
+    res.head = kind === 'two' ? (ok ? 'Two points!' : 'Stopped short') : ok ? "It's good!" : 'No good'; res.tag = kind === 'two' ? 'Two-point try' : kind === 'xp' ? 'Extra point' : `${117 - S.pos}-yard field goal`;
+    last.push(ok ? '+' + val + (val > 1 ? ' pts' : ' pt') : 'miss'); S.hot = 0;
+  } else {
+    if (ok && S.hot === HOT) { res.gain *= 2; res.fire = 1; S.hot = 0 } else S.hot = ok ? Math.min(HOT, S.hot + 1) : 0;
+    S.air = kind !== 'run'; res.got = move(res.gain, res.pts); last.push(gain(res.got));
+  }
+  S.res = res; S.ph = 'res'; show();
+}
+const after = () => ['td','fg','extra'].includes(S.end) ? 25 : S.end === 'miss' ? Math.max(20, 100 - S.pos) : 100 - S.pos;
+const done = () => S.drv >= 3 || S.drv === 2 && S.score[1] > S.score[0];
+function nextDrive() {
+  const at = after(); if (done()) { S.ph = 'over'; S.need = 0; S.end = null; return show() }
+  S.end = S.first = S.blitz = null; S.drv++; S.hot = 0; roll();
+  S.pos = at; S.down = 1; S.need = Math.min(10, 100 - at); S.air = 0; shown = at; S.cpu = []; S.ready = 1; S.ph = mine() ? 'call' : 'cpu'; show();
+}
+function cpuExtra() { const two = S.drv === 3 && S.score[0] - S.score[1] === 2, ok = Math.random() < (two ? .45 : KICKS[S.lvl][kick(33).level - 1]); if (ok) S.score[1] += two ? 2 : 1; S.cpu.unshift([two ? 'Two-point try' : 'Extra point', ok ? 'good' : 'miss']) }
+function cpuPlay() {
+  const [run, pass] = LEVELS[S.lvl], k = kick(), short = S.drv === 3 ? S.score[0] - S.score[1] : 0;
+  if (S.down === 4 && k.yards <= FAR && S.need > 2 && short <= 3) {
+    const ok = Math.random() < KICKS[S.lvl][k.level - 1]; S.boot = {t:0, ok}; if (ok) S.score[1] += 3; S.end = ok ? 'fg' : 'miss'; S.cpu.unshift([`${k.yards}-yard field goal`, ok ? 'good' : 'miss']); return;
+  }
+  const isRun = S.need <= RUN; let yards, pts = 0, what;
+  if (isRun) { const ok = Math.random() < run; yards = ok ? RUN : -LOSS; pts = ok ? 10 : 0; what = ok ? 'Run' : 'Stuffed run' }
+  else { let r = Math.random(), i = 0; while (i < 4 && (r -= pass[i]) > 0) i++; const tier = TIER[i]; pts = TIERS[tier].pts;
+    if (i) { yards = YARDS[tier]; what = TIERS[tier].name + ' catch' } else { const sack = Math.random() < .35; yards = sack ? -LOSS : 0; what = sack ? 'Sacked' : 'Incomplete' } }
+  S.air = !isRun; const at = nth(S.down), got = move(yards, pts); S.cpu.unshift([at + ' down: ' + what, got]); if (S.end === 'td') cpuExtra();
+}
+
+/* ---------- screens ---------- */
+const gain = n => typeof n === 'string' ? n : n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
+const board = () => `<header><span class="${mine() && S.ph !== 'over' ? 'on' : ''}">You<b>${S.score[0]}</b></span><small>${S.ph === 'over' ? 'Final score' : `${mine() ? 'Your' : "Computer's"} drive<br>${(S.drv >> 1) + 1} of 2`}</small><span class="${!mine() && S.ph !== 'over' ? 'on' : ''}">${S.lvl}<b>${S.score[1]}</b></span></header>`;
+const VIEW = {
+  start: () => `<a class="back" href="../">All games</a><h1>Unicue Football</h1><p>Four downs to gain 10 yards. On each one, call a <b>run</b> (multiple choice) or a <b>pass</b> (the rarer your answer, the farther it goes). Fail on fourth down and the other side takes over right there. Get close and you can kick a field goal, but watch the wind.</p>
+    <h2 id="cq">Pick your questions</h2><div class="chips" role="group" aria-labelledby="cq">${CATS.map(c => `<button data-cat="${c}" aria-pressed="${c === S.cat}">${c}</button>`).join('')}</div>
+    <h2>Pick your opponent to start</h2><div class="row">${Object.keys(LEVELS).map(l => `<button data-lvl="${l}">${l}</button>`).join('')}</div>`,
+  call: () => { const k = kick(), can = k.yards <= FAR;
+    return `${board()}<h2 tabindex="-1">${downs()}</h2><p>The ball is on ${spot(S.pos)}.${S.hot === HOT ? ' <span class="fire">You\'re on fire: your next gain counts double.</span>' : ''}</p><p class="sky">${sky()}</p>
+    <div class="two"><button id="run"><strong>Run</strong><span>Four choices. Right +7, wrong −5.</span></button><button id="pass" class="pass"><strong>Pass</strong><span>Name one that fits. +2 to +35 by how rare it is.</span></button>
+    ${can ? `<button id="kick" class="wide"><strong>Kick a ${k.yards}-yard field goal</strong><span>${k.eff === k.yards ? '' : `Plays like ${k.eff} in this weather. `}${WORDS[k.level][0].toUpperCase() + WORDS[k.level].slice(1)} question for 3 points.</span></button>` : ''}
+    ${S.trick ? `<button id="trick" class="wide"><strong>Trick play, once a game</strong><span>A hard question. Right +${TRICK}, wrong −10.</span></button>` : ''}</div>` },
+  extra: () => { const k = kick(33); return `${board()}<h1 tabindex="-1">Touchdown!</h1><p>6 points. Now go for more:</p><p class="sky">${sky()}</p><div class="two"><button id="xp"><strong>Kick for 1</strong><span>${WORDS[k.level][0].toUpperCase() + WORDS[k.level].slice(1)} question${k.level > 1 ? ' in this weather' : ''}.</span></button><button id="two" class="pass"><strong>Go for 2</strong><span>A hard question.</span></button></div>` },
+  ask: () => { const x = S.q, k = S.q.kind, d = {kick:`${117 - S.pos}-yard field goal`, xp:'Extra point', two:'Two-point try', trick:'Trick play', blitz:'Your blitz'}[k];
+    return `${board()}<p><b>${d || downs()}</b>${d ? '' : ', ' + spot(S.pos)}</p><div class="q"><div id="t" role="timer"></div><h2>${esc(x.q)}</h2></div>` + (x.a ? `<div class="opts">${x.a.map((t, i) => `<button data-a="${i}">${esc(t)}</button>`).join('')}</div>`
+      : `<form class="row"><input id="in" aria-label="Your answer" placeholder="One answer" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="go"><button>Throw it</button></form>`) },
+  res: () => { const r = S.res, td = S.end === 'td', theirs = S.end && !td;
+    return `${board()}<span class="tag ${td ? 'td' : r.tier}">${S.end === 'downs' ? 'Turnover on downs' : !td && S.first && r.got != null ? 'First down' : r.tag}</span>
+    <h1 tabindex="-1">${r.head || (td ? 'Touchdown!' : r.got > 0 ? `${yd(r.got)} gained` : r.got < 0 ? `${yd(r.got)} lost` : 'No gain')}</h1><p>${r.sub}${r.pts ? ` +${r.pts} answer points.` : ''}${r.fire ? ' <span class="fire">Doubled!</span>' : ''}</p>
+    <p>${td ? '6 points on the board.' : theirs ? (done() ? 'That was your last drive.' : `The computer starts on ${spot(after(), false).replace("the computer's", 'its')}.`) : `Next: ${downs()} on ${spot(S.pos)}.${S.hot === HOT ? ' <span class="fire">Three in a row, you\'re on fire!</span>' : ''}`}</p>
+    <div class="row"><button id="next">${td ? 'Go for the extra' : !S.end ? 'Next play' : done() ? 'See the result' : "Computer's turn"}</button></div>` },
+  cpu: () => `${board()}<h2 tabindex="-1">${({td:'The computer scores', fg:'The computer kicks a field goal', miss:'The kick is no good!', downs:'You stopped it!'})[S.end] || downs()}</h2>${S.blitz ? `<p>${S.blitz}</p>` : ''}<p>${S.end ? (S.drv < 3 ? `You start on ${spot(after(), true)}.` : 'That was the last drive.') : `The computer has the ball on ${spot(S.pos)}.`}</p>
+    <div class="row">${S.end ? `<button id="next">${S.drv < 3 ? 'Your turn' : 'See the result'}</button>` : `${S.ready ? '<button id="blitz" class="pass">Blitz, once a drive</button>' : ''}<button id="skip" class="g">Skip ahead</button>`}</div>
+    ${S.ready && !S.end ? `<p class="sky">Blitz: answer a question right to sack it for ${SACK} yards. Wrong gives up ${BLOWN}.</p>` : ''}<ol aria-live="polite">${S.cpu.map(([w, g]) => `<li><span>${w}</span><b>${gain(g)}</b></li>`).join('')}</ol>`,
+  over: () => { const [a, b] = S.score, [c, d] = S.pts, w = a - b || c - d;
+    return `${board()}<h1 tabindex="-1">${w > 0 ? 'You win!' : w < 0 ? 'The computer wins' : "It's a tie"}</h1><p>${a === b && w ? `The score was tied, so answer points decide it: ` : 'Answer points: '}<b>you ${c}, computer ${d}</b>.</p>
+    <ol>${S.log.map(([q, x, ok, g]) => `<li><span>${esc(q)} <b style="white-space:normal;color:${ok ? 'var(--mint)' : 'var(--coral)'}">${esc(x)}</b></span><b>${gain(g)}</b></li>`).join('')}</ol>
+    <div class="row"><button data-lvl="${S.lvl}">Play again</button><button id="menu" class="g">Change questions or opponent</button></div>` }
+};
+function show() {
+  clearInterval(clock); clearTimeout(auto);
+  $('side').innerHTML = VIEW[S.ph](); $('side').scrollTop = 0; if (S.ph !== 'cpu') scrollTo(0, 0);
+  if (S.ph === 'ask') {
+    const total = SECS[S.q.kind], tick = () => { const left = (S.until - Date.now()) / 1000; if (left <= 0) return answer($('in') ? $('in').value : null); $('t').textContent = Math.ceil(left); $('t').style.setProperty('--p', left / total * 100 + '%') };
+    clock = setInterval(tick, 200); tick(); $('in')?.focus({preventScroll:true});
+  } else if (S.ph !== 'start') $('side').querySelector('[tabindex]')?.focus({preventScroll:true});
+  if (S.ph === 'cpu' && !S.end) auto = setTimeout(() => { cpuPlay(); show() }, S.cpu.length ? 2000 : 2600);
+  $('wx').className = S.sky || ''; $('wx').style.setProperty('--x', S.wind?.dir === 'cross' ? S.wind.mph * 2 + 'px' : '0px');
+  go(S.pos ?? 25);
+}
+$('side').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || busy) return;
+  if (b.dataset.cat) { S.cat = b.dataset.cat; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b) }
+  else if (b.dataset.lvl) start(b.dataset.lvl);
+  else if (b.dataset.a) answer(S.q.a[+b.dataset.a]);
+  else if (['run','pass','kick','trick','xp','two'].includes(b.id)) pick(b.id);
+  else if (b.id === 'blitz') { S.ready = 0; pick('blitz') }
+  else if (b.id === 'skip') { S.blitz = null; while (!S.end) cpuPlay(); S.boot = null; show() }
+  else if (b.id === 'menu') { S = {ph:'start', cat:S.cat}; show() }
+  else if (b.id === 'next') { if (S.end === 'td' && mine()) { S.ph = 'extra'; show() } else if (S.end) nextDrive(); else { S.ph = 'call'; S.first = null; show() } }
+});
+$('side').addEventListener('submit', e => { e.preventDefault(); if ($('in').value.trim()) answer($('in').value) });
+addEventListener('keydown', e => { if (S.ph === 'ask' && S.q.kind !== 'pass' && /^[1-4]$/.test(e.key)) answer(S.q.a[e.key - 1]) });
+show();
+}
+</script></body></html>
