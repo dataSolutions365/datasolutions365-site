@@ -40,6 +40,7 @@ ol{margin:0;padding:0;list-style:none;font-size:15px;color:var(--soft);max-heigh
 .info{background:rgba(12,11,40,.55);border-radius:14px;padding:9px 14px;font-size:15px}.info b{color:var(--sun)}
 .fire{color:var(--sun);font-weight:600}.miss{color:var(--coral);font-weight:600}
 .wide{grid-column:1/-1}.blue{background:#8fd0ff}
+table.card{border-collapse:collapse;width:100%;font-size:15px;text-align:center;background:rgba(12,11,40,.55);border-radius:14px}.card td,.card th{padding:6px 4px}.card th{text-align:left;padding-left:14px;font-weight:500;color:var(--soft)}.card tr:first-child{color:var(--soft)}.card .won{color:var(--mint);font-weight:700}
 ol.log li b:first-of-type{white-space:normal}
 @media(max-width:380px){.two strong{font-size:20px}.two button{padding:12px}}
 </style></head><body><main><div id="side"></div><div id="pic"></div></main>
@@ -114,7 +115,7 @@ const pickOf = (chances, r = Math.random()) => { let i = 0; while (i < chances.l
 // Points for a made shot: a hot hand and the last shot of a quarter each add one.
 const worth = (base, hot, buzzer) => base ? base + (hot ? 1 : 0) + (buzzer ? 1 : 0) : 0;
 
-// Shared by the baseball and basketball test games: asks the questions, runs the timer and shows the screens.
+// Shared by the baseball, basketball and golf games: asks the questions, runs the timer and shows the screens.
 // Each game sets G: name, intro, start(), play(question, result), views, acts, cpu(), stage {still, play}.
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -175,7 +176,7 @@ const VIEW = {
       ? `${q.missed.length ? `<p role="status"><span class="miss">${esc(q.missed.at(-1))}</span> isn’t on our list. ${G.missed(left)}</p>` : ''}<form class="row"><input id="in" aria-label="Your answer" placeholder="One answer" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="go"><button>${q.button}</button></form>`
       : `<div class="opts">${p.a.map((t, i) => `<button data-a="${i}">${esc(t)}</button>`).join('')}</div>`) },
   res: () => { const r = S.res;
-    return `${board(G.when())}<span class="tag ${r.cls || (r.ok ? r.tier : '')}">${r.tag}</span><h1 tabindex="-1">${r.head}</h1><p>${r.line}${r.pts ? ` +${r.pts} answer points.` : ''}</p>${r.more ? `<p>${r.more}</p>` : ''}<div class="row"><button id="next">${r.next}</button></div>` },
+    return `${board(G.when())}<span class="tag ${r.cls || (r.ok ? r.tier : '')}">${r.tag}</span><h1 tabindex="-1">${r.head}</h1><p>${r.line}${r.pts ? ` +${r.pts} answer points.` : ''}</p>${r.more ? `<p>${r.more}</p>` : ''}<div class="row"><button id="next">${r.next}</button>${r.extra || ''}</div>${r.note ? `<p>${r.note}</p>` : ''}` },
   over: () => { const [a, b] = S.score, [c, d] = S.pts, w = a - b || c - d;
     return `${board()}<h1 tabindex="-1">${w > 0 ? 'You win!' : w < 0 ? 'The computer wins' : 'It’s a tie'}</h1><p>${a === b && w ? 'Still tied, so answer points decide it: ' : 'Answer points: '}<b>you ${c}, computer ${d}</b>.</p>
     <ol class="log">${S.log.map(([q, x, ok, g]) => `<li><span>${esc(q)} <b style="color:${ok ? 'var(--mint)' : 'var(--coral)'}">${esc(x)}</b></span><b>${g}</b></li>`).join('')}</ol>
@@ -195,9 +196,9 @@ function show() {
 async function begin(lvl) { if (!QUIZ.length) { const l = await held(Judge.list()); QUIZ = l.quiz; OPEN = l.open } S = {ph:'start', lvl, cat:S.cat, side:0, score:[0, 0], pts:[0, 0], log:[], cpu:[]}; G.start(); show() }
 
 /* ---------- picture ---------- */
-// The tall scene is 900 by 1600. The part shown always spans its full width, set to keep the play in view.
+// The tall scene is 900 by 1600, a picture's address or drawn shapes. The part shown always spans its full width, set to keep the play in view.
 function scene(art, middle, label) {
-  $('pic').innerHTML = `<svg preserveAspectRatio="xMidYMid slice" font-family="Outfit,Arial" role="img" aria-label="${label}"><image href="${art}" width="900" height="1600"/><g id="sky"></g><g id="live"></g></svg>`;
+  $('pic').innerHTML = `<svg preserveAspectRatio="xMidYMid slice" font-family="Outfit,Arial" role="img" aria-label="${label}">${art[0] === '<' ? art : `<image href="${art}" width="900" height="1600"/>`}<g id="sky"></g><g id="live"></g></svg>`;
   const svg = $('pic').firstChild, fit = () => { const {clientWidth:w, clientHeight:h} = $('pic'); if (!w || !h) return; const tall = Math.min(1600, 900 * h / w); svg.setAttribute('viewBox', `0 ${Math.max(0, Math.min(1600 - tall, middle - tall / 2))} 900 ${tall}`) };
   const watch = new ResizeObserver(fit); watch.observe($('pic')); fit();
 }

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unicue Golf</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#26245a"><link rel="icon" href="../../art/icon.png"><link rel="apple-touch-icon" href="../../art/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+<style>
+/* Shared by the mini games: colors, type, buttons, scoreboard, timer and the two-part layout (#side and #pic). */
+:root{color-scheme:dark;--deep:#17163d;--night:#26245a;--soft:#c9c8ee;--coral:#ff8372;--sun:#ffd05c;--mint:#62dba8;--pale:#e9e9ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font:17px/1.45 Outfit,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+main{min-height:100%;display:flex;flex-direction:column;background:linear-gradient(var(--night),#33306f)}
+#side{padding:14px 18px 18px;display:flex;flex-direction:column;gap:14px;width:100%;max-width:560px;margin:0 auto}
+#pic{flex:1 0 270px;position:relative}#pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{display:flex;justify-content:space-between;align-items:center;background:rgba(12,11,40,.55);border-radius:14px;padding:8px 14px;font-weight:600}
+header b{font-size:26px;font-weight:800;margin-left:8px}header .on{color:var(--sun)}header small{color:var(--soft);font-size:14px;text-align:center;line-height:1.25;font-weight:500}
+h1{font-size:clamp(34px,9vw,52px);line-height:1.02;font-weight:800;letter-spacing:-.04em;margin:0}
+h2{font-size:clamp(23px,6.2vw,31px);line-height:1.14;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
+p{margin:0;color:#dddcf6}p b{color:#fff}
+button,input{font:inherit;border:0;border-radius:15px;min-height:50px;padding:11px 18px}
+button{cursor:pointer;background:var(--coral);color:#26164a;font-weight:600}button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}[tabindex="-1"]:focus{outline:0}
+.g{background:#48457c;color:#fff}.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1 1 170px;background:#fff;color:#26164a}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.3;padding:14px 16px}
+.two strong{font-size:23px;font-weight:700}.two span{font-weight:500;font-size:15px}.pass{background:var(--sun)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:7px 14px;background:#48457c;color:#fff;border-radius:99px}.chips [aria-pressed=true]{background:var(--sun);color:#26164a}
+.opts{display:grid;gap:9px}.opts button{text-align:left;background:var(--pale)}
+.q{display:flex;gap:14px;align-items:center}#t{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:23px;font-weight:600;background:conic-gradient(var(--sun) var(--p,100%),#48457c 0);position:relative;isolation:isolate}
+#t::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--night);z-index:-1}
+.tag{align-self:flex-start;border-radius:99px;padding:3px 13px;color:#26164a;font-weight:600;font-size:15px;background:var(--soft)}
+.common{background:var(--pale)}.uncommon,.right{background:var(--mint)}.rare{background:var(--sun)}.ultra,.td{background:var(--coral)}
+ol{margin:0;padding:0;list-style:none;font-size:15px;color:var(--soft);max-height:210px;overflow:auto;padding-right:10px}li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #48457c}li b{color:#fff;white-space:nowrap}
+@media(min-width:820px){main{flex-direction:row;height:100%}#side{width:44%;max-width:520px;margin:0;padding:28px;overflow:auto;justify-content:center}#pic{flex:1}}
+
+.offline{position:fixed;z-index:9;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;padding:12px 16px;border-radius:15px;background:#17163d;box-shadow:0 6px 30px #0008}
+.back{align-self:flex-start;color:var(--soft);font-weight:500;padding:8px 0;margin:-6px 0 -10px}
+.offline button{flex:none}
+
+#pic{overflow:hidden;background:#373870}#side{position:relative;z-index:1}
+.info{background:rgba(12,11,40,.55);border-radius:14px;padding:9px 14px;font-size:15px}.info b{color:var(--sun)}
+.fire{color:var(--sun);font-weight:600}.miss{color:var(--coral);font-weight:600}
+.wide{grid-column:1/-1}.blue{background:#8fd0ff}
+table.card{border-collapse:collapse;width:100%;font-size:15px;text-align:center;background:rgba(12,11,40,.55);border-radius:14px}.card td,.card th{padding:6px 4px}.card th{text-align:left;padding-left:14px;font-weight:500;color:var(--soft)}.card tr:first-child{color:var(--soft)}.card .won{color:var(--mint);font-weight:700}
+ol.log li b:first-of-type{white-space:normal}
+@media(max-width:380px){.two strong{font-size:20px}.two button{padding:12px}}
+</style></head><body><main><div id="side"></div><div id="pic"></div></main>
+<script>
+{
+// Shared by the mini games. The questions and answers live on the server; this asks it for one question at a time.
+//   const {quiz, open} = await Judge.list();       // ids, categories and levels
+//   const {q, a} = await Judge.ask(id);            // the wording, and four shuffled choices for multiple choice
+//   const r = await Judge.answer(id, text);        // multiple choice: {ok, right}. Open: {ok, name, tier}
+const ART = {};
+const TIERS = {none:{name:'Miss', pts:0}, common:{name:'Common', pts:10}, uncommon:{name:'Uncommon', pts:30}, rare:{name:'Rare', pts:60}, ultra:{name:'Ultra rare', pts:100}};
+const Judge = (() => {
+  const URL = 'https://msefwhitwijkpwwirdvn.supabase.co/functions/v1/mini', wait = ms => new Promise(r => setTimeout(r, ms));
+  // Tries three times, then waits for the player to press Try again.
+  async function call(body) {
+    for (;;) {
+      for (const pause of [0, 500, 1500]) {
+        await wait(pause);
+        try {
+          const r = await fetch(URL, {method:'POST', signal:AbortSignal.timeout(9000), headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+          if (r.ok) return await r.json();
+          if (r.status === 400) throw Object.assign(Error('refused'), {refused:true});
+        } catch (e) { if (e.refused) throw e }
+      }
+      await new Promise(again => {
+        const bar = document.createElement('div'); bar.className = 'offline'; bar.setAttribute('role', 'alert');
+        bar.innerHTML = '<span>Can’t reach the game right now.</span><button>Try again</button>';
+        bar.lastChild.onclick = () => { bar.remove(); again() }; document.body.append(bar);
+      });
+    }
+  }
+  return {list:() => call({do:'list'}), ask:id => call({do:'ask', id}), answer:(id, text) => call({do:'answer', id, text})};
+})();
+
+// Shared by the mini games. Draws questions so that none comes back until the others have been asked,
+// even after the page is closed. It knows nothing about any game's rules.
+//   const deck = Deck('unicue-mini-seen');
+//   const id = deck.draw(['id1', 'id2', ...]);   // ids of the questions that fit this moment; they must stay the same between releases
+function Deck(key) {
+  let seen = []; // oldest first
+  try { const s = JSON.parse(localStorage.getItem(key)); if (Array.isArray(s)) seen = s } catch {}
+  return {
+    // The ids that haven't been asked yet
+    fresh: ids => ids.filter(i => !seen.includes(i)),
+    draw(ids) {
+      const fresh = ids.filter(i => !seen.includes(i));
+      // All asked already: pick among the third asked longest ago
+      const from = fresh.length ? fresh : seen.filter(i => ids.includes(i)).slice(0, Math.ceil(ids.length / 3));
+      const id = from[Math.random() * from.length | 0];
+      seen = [...seen.filter(i => i !== id), id].slice(-3000);
+      try { localStorage.setItem(key, JSON.stringify(seen)) } catch {}
+      return id;
+    }
+  };
+}
+
+// Golf rules, with no page code, so the numbers can be tested: node golf/simulate.mjs
+const PARS = [4, 3, 5, 4, 3, 5], OVER = 4; // you pick up at four over par
+const LONG = {3:[140, 185], 4:[310, 370], 5:[450, 520]};
+const HAZARDS = {
+  open:  {name:'Open fairway', tip:'Not much trouble here.', at:[120, 'rough']},
+  water: {name:'Water', tip:'Miss the big swing and you’re in the water: 1 extra stroke.', at:[0, null]},
+  sand:  {name:'Sand', tip:'Miss the big swing and you’re in a bunker, with a hard question to get out.', at:[120, 'sand']},
+  trees: {name:'Trees', tip:'Miss the big swing and you’re in the trees.', at:[60, 'rough']}
+};
+const IRON = 180, DUFF = 90, BIG = {common:200, uncommon:240, rare:280, ultra:330};
+// How far the big swing leaves you from the cup, in feet, when it reaches the green. Ultra rare goes in.
+const CLOSE = {common:25, uncommon:14, rare:5, ultra:0};
+const between2 = ([a, b]) => Math.round((a + Math.random() * (b - a)) / 5) * 5, one = list => list[Math.random() * list.length | 0];
+const newHole = n => { const par = PARS[n] ?? 3; return {par, yards:between2(LONG[par]), hazard:one(Object.keys(HAZARDS)), wind:one([0, 0, 1, -1]) * between2([10, 25])} };
+const onTee = hole => ({left:hole.yards, lie:'tee', strokes:0, feet:0, tries:0});
+// Wind at your back carries every full shot farther, wind in your face holds it up.
+const reach = (yards, hole) => yards + hole.wind;
+const ironLevel = b => b.lie === 'sand' ? 3 : (b.left <= 60 ? 1 : 2) + (b.lie === 'rough' && b.left > 60 ? 1 : 0);
+const puttLevel = feet => feet <= 6 ? 1 : feet <= 15 ? 2 : 3;
+// Each shot changes the ball b and says what happened.
+function travel(b, yards, feet) {
+  if (yards >= b.left) { b.left = 0; b.lie = feet ? 'green' : 'cup'; b.feet = feet; return feet ? 'green' : 'cup' }
+  b.left -= yards; b.lie = 'fairway'; return 'fairway';
+}
+function iron(b, hole, ok) {
+  b.strokes++;
+  if (ok) return travel(b, b.left <= 60 ? b.left : reach(IRON, hole), b.left <= 60 ? 5 : b.left <= 120 ? 12 : 22);
+  b.left = b.left <= DUFF ? Math.min(b.left, 25) : b.left - DUFF; b.lie = 'rough'; return 'rough';
+}
+function bigSwing(b, hole, tier) {
+  b.strokes++;
+  if (tier !== 'none') return travel(b, reach(BIG[tier], hole), CLOSE[tier]);
+  if (hole.hazard === 'water') { b.strokes++; return 'water' }
+  const [yards, lie] = HAZARDS[hole.hazard].at; b.left = Math.max(30, b.left - yards); b.lie = lie; return hole.hazard === 'open' ? 'rough' : hole.hazard;
+}
+// The second missed putt stops beside the cup, and the tap-in counts.
+function putt(b, ok) {
+  b.strokes++;
+  if (ok) { b.lie = 'cup'; return 'cup' }
+  if (++b.tries > 1) { b.strokes++; b.lie = 'cup'; return 'tap' }
+  b.feet = 3; return 'short';
+}
+const holeOver = (b, hole) => b.lie === 'cup' || b.strokes >= hole.par + OVER;
+const taken = (b, hole) => Math.min(b.strokes, hole.par + OVER);
+// Chances the computer finishes a hole two under par, one under, par, one over and two over
+const GOLFERS = {Rookie:[.01,.08,.31,.36,.24], Pro:[.03,.20,.42,.25,.10], Legend:[.08,.36,.39,.14,.03]};
+const pickOf = (chances, r = Math.random()) => { let i = 0; while (i < chances.length - 1 && (r -= chances[i]) >= 0) i++; return i };
+
+// Shared by the baseball, basketball and golf games: asks the questions, runs the timer and shows the screens.
+// Each game sets G: name, intro, start(), play(question, result), views, acts, cpu(), stage {still, play}.
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const CATS = ['Animals', 'Food', 'Movies', 'Music', 'Geography', 'History', 'Science'];
+const LEVELS = ['Rookie', 'Pro', 'Legend'], MIX = 'Surprise me';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, any = list => list[Math.random() * list.length | 0];
+const deck = Deck('unicue-mini-seen');
+let G, S, clock = 0, auto = 0, frame = 0;
+
+/* ---------- questions ---------- */
+let QUIZ = [], OPEN = [], busy = false;
+const fits = x => S.cat === MIX ? x.cat === G.sport || CATS.includes(x.cat) : x.cat === S.cat, ids = list => list.map(x => x.id);
+// Draws an unasked question of the wanted level. When those have run out it takes the nearest level before it repeats one.
+function drawQuiz(level) {
+  const at = l => ids(QUIZ.filter(r => fits(r) && r.level === l));
+  for (const l of [level, ...[2, 1, 3].filter(l => l !== level)]) if (deck.fresh(at(l)).length) return deck.draw(at(l));
+  return deck.draw(at(level).length ? at(level) : ids(QUIZ.filter(fits)));
+}
+// Holds the buttons while the server works
+async function held(work) { busy = true; $('side').inert = true; try { return await work } finally { busy = false; $('side').inert = false } }
+// what: the play this question is for. level is for multiple choice; tries is how many wrong answers an open question allows.
+async function ask(what, {open = false, level = 2, secs, tries = 1, button = 'Go'}) {
+  if (busy) return;
+  const id = open ? deck.draw(ids(OPEN.filter(fits))) : drawQuiz(level), item = await held(Judge.ask(id));
+  S.q = {what, open, id, item, secs, tries, button, missed: []};
+  S.until = Date.now() + secs * 1000; S.ph = 'ask'; show();
+}
+const RARITY = {common:'a common', uncommon:'an uncommon', rare:'a rare', ultra:'an ultra rare'};
+// v is the text typed or picked, or null when time ran out with nothing picked.
+async function answer(v) {
+  if (S.ph !== 'ask' || busy) return;
+  const q = S.q, item = q.item, text = (v || '').trim(), left = S.until - Date.now(), late = left <= 0; let r;
+  clearInterval(clock);
+  const said = !text && q.open ? {ok:false, tier:'none'} : await held(Judge.answer(q.id, text));
+  if (q.open) {
+    if (!said.ok && text) {
+      if (!q.missed.includes(text)) q.missed.push(text);
+      if (!late && q.missed.length < q.tries) { S.until = Date.now() + left; return show() }
+    }
+    r = {ok: said.ok, tier: said.tier, pts: TIERS[said.tier].pts, given: said.ok ? text : q.missed.join(', ') || 'no answer', late: late && !said.ok,
+      line: said.ok ? `<b>${esc(said.name)}</b> is ${RARITY[said.tier]} answer.` : late ? 'You ran out of time.' : `<b>${esc(text)}</b> isn’t on our list.`};
+  } else r = {ok: said.ok, tier: said.ok ? 'right' : 'none', pts: said.ok ? 10 : 0, given: text || 'no answer', late: !text,
+    line: `${text ? '' : 'Out of time. '}<b>${esc(said.right)}</b> ${said.ok ? 'is right.' : 'was the answer.'}`};
+  S.pts[0] += r.pts;
+  S.res = {...r, ...G.play(q, r)}; S.log.push([item.q, r.given, r.ok, S.res.gain]);
+  S.ph = 'res'; show();
+}
+
+/* ---------- screens ---------- */
+const board = middle => `<header><span class="${S.side === 0 && S.ph !== 'over' ? 'on' : ''}">You<b>${S.score[0]}</b></span><small>${S.ph === 'over' ? 'Final score' : middle}</small><span class="${S.side === 1 && S.ph !== 'over' ? 'on' : ''}">${S.lvl}<b>${S.score[1]}</b></span></header>`;
+const choice = (id, name, text, cls = '') => `<button id="${id}" class="${cls}"><strong>${name}</strong><span>${text}</span></button>`;
+const VIEW = {
+  start: () => `<a class="back" href="../">All games</a><h1>${G.title}</h1><p>${G.intro}</p>
+    <h2 id="cq">Pick your questions</h2><div class="chips" role="group" aria-labelledby="cq">${[G.sport, ...CATS, MIX].map(c => `<button data-cat="${c}" aria-pressed="${c === S.cat}">${c}</button>`).join('')}</div>
+    <h2>Pick your opponent to start</h2><div class="row">${LEVELS.map(l => `<button data-lvl="${l}">${l}</button>`).join('')}</div>`,
+  ask: () => { const q = S.q, p = q.item, left = q.tries - q.missed.length;
+    return `${board(G.when())}<p>${G.asking(q)}</p><div class="q"><div id="t" role="timer"></div><h2>${esc(p.q)}</h2></div>` + (q.open
+      ? `${q.missed.length ? `<p role="status"><span class="miss">${esc(q.missed.at(-1))}</span> isn’t on our list. ${G.missed(left)}</p>` : ''}<form class="row"><input id="in" aria-label="Your answer" placeholder="One answer" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="go"><button>${q.button}</button></form>`
+      : `<div class="opts">${p.a.map((t, i) => `<button data-a="${i}">${esc(t)}</button>`).join('')}</div>`) },
+  res: () => { const r = S.res;
+    return `${board(G.when())}<span class="tag ${r.cls || (r.ok ? r.tier : '')}">${r.tag}</span><h1 tabindex="-1">${r.head}</h1><p>${r.line}${r.pts ? ` +${r.pts} answer points.` : ''}</p>${r.more ? `<p>${r.more}</p>` : ''}<div class="row"><button id="next">${r.next}</button>${r.extra || ''}</div>${r.note ? `<p>${r.note}</p>` : ''}` },
+  over: () => { const [a, b] = S.score, [c, d] = S.pts, w = a - b || c - d;
+    return `${board()}<h1 tabindex="-1">${w > 0 ? 'You win!' : w < 0 ? 'The computer wins' : 'It’s a tie'}</h1><p>${a === b && w ? 'Still tied, so answer points decide it: ' : 'Answer points: '}<b>you ${c}, computer ${d}</b>.</p>
+    <ol class="log">${S.log.map(([q, x, ok, g]) => `<li><span>${esc(q)} <b style="color:${ok ? 'var(--mint)' : 'var(--coral)'}">${esc(x)}</b></span><b>${g}</b></li>`).join('')}</ol>
+    <div class="row"><button data-lvl="${S.lvl}">Play again</button><button id="menu" class="g">Change questions or opponent</button></div>` }
+};
+const feed = () => `<ol aria-live="polite">${S.cpu.map(([w, g]) => `<li><span>${w}</span><b>${g}</b></li>`).join('')}</ol>`;
+function show() {
+  clearInterval(clock); clearTimeout(auto);
+  $('side').innerHTML = (G.views[S.ph] || VIEW[S.ph])(); $('side').scrollTop = 0; if (S.ph !== 'cpu') scrollTo(0, 0);
+  if (S.ph === 'ask') {
+    const total = S.q.secs, tick = () => { const left = (S.until - Date.now()) / 1000; if (left <= 0) return answer(S.q.open ? $('in').value : null); $('t').textContent = Math.ceil(left); $('t').style.setProperty('--p', left / total * 100 + '%') };
+    clock = setInterval(tick, 200); tick(); $('in')?.focus({preventScroll:true});
+  } else if (S.ph !== 'start') $('side').querySelector('[tabindex]')?.focus({preventScroll:true});
+  if (S.ph === 'cpu' && !S.end) auto = setTimeout(() => { G.cpu(); show() }, S.cpu.length ? 1900 : 1200);
+  const a = S.anim; S.anim = null; cancelAnimationFrame(frame); a && !calm.matches && !document.hidden ? G.stage.play(a) : G.stage.still();
+}
+async function begin(lvl) { if (!QUIZ.length) { const l = await held(Judge.list()); QUIZ = l.quiz; OPEN = l.open } S = {ph:'start', lvl, cat:S.cat, side:0, score:[0, 0], pts:[0, 0], log:[], cpu:[]}; G.start(); show() }
+
+/* ---------- picture ---------- */
+// The tall scene is 900 by 1600, a picture's address or drawn shapes. The part shown always spans its full width, set to keep the play in view.
+function scene(art, middle, label) {
+  $('pic').innerHTML = `<svg preserveAspectRatio="xMidYMid slice" font-family="Outfit,Arial" role="img" aria-label="${label}">${art[0] === '<' ? art : `<image href="${art}" width="900" height="1600"/>`}<g id="sky"></g><g id="live"></g></svg>`;
+  const svg = $('pic').firstChild, fit = () => { const {clientWidth:w, clientHeight:h} = $('pic'); if (!w || !h) return; const tall = Math.min(1600, 900 * h / w); svg.setAttribute('viewBox', `0 ${Math.max(0, Math.min(1600 - tall, middle - tall / 2))} 900 ${tall}`) };
+  const watch = new ResizeObserver(fit); watch.observe($('pic')); fit();
+}
+function tween(ms, step, done) {
+  const t0 = performance.now(), f = t => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); step(k); if (k < 1) frame = requestAnimationFrame(f); else done?.() };
+  frame = requestAnimationFrame(f);
+}
+const mix = (a, b, k) => a + (b - a) * k, between = ([a, b], [c, d], k) => [mix(a, c, k), mix(b, d, k)];
+const ease = k => 1 - (1 - k) ** 2, part = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+
+/* ---------- start ---------- */
+function run(game) {
+  G = game; S = {ph:'start', cat:G.sport, score:[0, 0], side:0}; G.stage.init();
+  $('side').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || busy) return;
+    if (b.dataset.cat) { S.cat = b.dataset.cat; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b) }
+    else if (b.dataset.lvl) begin(b.dataset.lvl);
+    else if (b.dataset.a) answer(S.q.item.a[+b.dataset.a]);
+    else if (b.id === 'menu') { S = {ph:'start', cat:S.cat, score:[0, 0], side:0}; show() }
+    else if (b.id === 'skip') { while (!S.end && S.ph === 'cpu') G.cpu(); show() }
+    else if (G.acts[b.id]) G.acts[b.id]();
+  });
+  $('side').addEventListener('submit', e => { e.preventDefault(); if ($('in').value.trim()) answer($('in').value) });
+  addEventListener('keydown', e => { if (S.ph === 'ask' && !S.q.open && /^[1-4]$/.test(e.key)) answer(S.q.item.a[e.key - 1]) });
+  show();
+}
+
+// Golf: the screens and the picture. The rules are in rules.js.
+const HOLES = PARS.length, shown = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : 'E', Cap = s => s[0].toUpperCase() + s.slice(1);
+const NAMES = {'-4':'condor', '-3':'albatross', '-2':'eagle', '-1':'birdie', 0:'par', 1:'bogey', 2:'double bogey', 3:'triple bogey'};
+const called = (strokes, par) => strokes === 1 ? 'hole-in-one' : NAMES[strokes - par] || `${strokes - par} over par`;
+const tee = () => { S.hole = newHole(S.n); S.bend = any([-150, -70, 80, 150]); S.b = onTee(S.hole); S.ph = 'call' };
+const extraHole = () => S.n >= HOLES, WORDS = ['', 'Easy', 'Medium', 'Hard'], LIES = {rough:'in the rough', sand:'in the bunker', fairway:'on the fairway', tee:'on the tee'};
+const wind = h => h.wind ? `<b>Wind ${h.wind > 0 ? 'behind you' : 'in your face'}.</b> Full shots go ${Math.abs(h.wind)} yards ${h.wind > 0 ? 'farther' : 'shorter'}.` : '<b>No wind.</b>';
+
+G = {
+  title:'Unicue Golf', sport:'Golf',
+  intro:`Six holes against the computer, and the fewest strokes wins. Take an <b>iron</b> (multiple choice) or a <b>big swing</b> (the rarer your answer, the farther it goes), then putt. <b>If you reach ${OVER} over par on a hole, you pick up</b> and move on.`,
+  when: () => S.hole ? `${extraHole() ? 'Playoff hole' : `Hole ${S.n + 1} of ${HOLES}`}, par ${S.hole.par}<br>${plural(taken(S.b, S.hole), 'stroke')}` : '',
+  start() { S.n = 0; S.par = [0, 0]; S.score = ['E', 'E']; S.card = []; S.mulligan = 1; tee() },
+  asking: q => ({iron:S.b.left <= 60 ? '<b>Chip shot.</b>' : `<b>Iron</b>, ${S.b.left} yards to go.`, big:`<b>Big swing</b>, ${S.b.left} yards to go. One answer.`, putt:`<b>${S.b.feet}-foot putt.</b>`})[q.what],
+  missed: () => '',
+  play(q, r) {
+    const b = S.b, h = S.hole, was = S.was = {...b}; let head, tag, more = '', cls = '';
+    const out = q.what === 'putt' ? putt(b, r.ok) : q.what === 'iron' ? iron(b, h, r.ok) : bigSwing(b, h, r.tier), over = holeOver(b, h), went = was.left - b.left;
+    S.anim = {was, out, big:q.what === 'big'};
+    if (q.what === 'putt') { tag = r.ok ? 'Right' : 'Missed'; head = out === 'cup' ? 'It’s in!' : out === 'tap' ? 'Tapped in' : 'Just short'; if (out === 'tap') more = 'You missed again, so you tap it in for 1 more stroke.'; if (out === 'short') more = 'You have 3 feet left.' }
+    else {
+      tag = q.what === 'big' && r.ok ? TIERS[r.tier].name + ' answer' : r.ok ? 'Right' : 'Missed';
+      head = {cup:'It’s in the hole!', green:'On the green!', fairway:`${went} yards!`, rough:'Into the rough', water:'Splash!', sand:'In the bunker', trees:'Into the trees'}[out];
+      more = {cup:'', green:`You have a ${b.feet}-foot putt.`, water:`The water costs 1 extra stroke. You still have ${b.left} yards to go.`}[out] ?? `You have ${b.left} yards to go.`;
+      if (out === 'cup') cls = 'td';
+    }
+    if (b.lie === 'cup') more += ` That’s ${b.strokes} on a par ${h.par}: <b>${called(b.strokes, h.par)}</b>.`;
+    else if (over) more = `<span class="fire">${OVER} over par, so you pick up.</span> That’s the most one hole can cost you.`;
+    return {tag, head, cls, more: more.trim(), next: over ? 'Finish the hole' : b.lie === 'green' ? 'Putt' : 'Next shot',
+      extra: !r.ok && S.mulligan ? '<button id="mulligan" class="blue">Use your mulligan</button>' : '', note: !r.ok && S.mulligan ? 'A mulligan takes this shot back. You get one a round.' : '',
+      gain: out === 'cup' ? 'in' : r.ok ? out === 'green' ? 'on' : '+' + went : 'miss'};
+  },
+  views:{
+    call: () => { const b = S.b, h = S.hole, hz = HAZARDS[h.hazard];
+      if (b.lie === 'green') return `${board(G.when())}<h2 tabindex="-1">You have a ${b.feet}-foot putt</h2><p>Sinking it makes ${/^\d/.test(called(b.strokes + 1, h.par)) ? called(b.strokes + 1, h.par) : /^[aeiou]/.test(called(b.strokes + 1, h.par)) ? 'an ' + called(b.strokes + 1, h.par) : called(b.strokes + 1, h.par) === 'par' ? 'par' : 'a ' + called(b.strokes + 1, h.par)}.</p>
+        <div class="two">${choice('putt', 'Putt', `${WORDS[puttLevel(b.feet)]} multiple choice. ${b.tries ? 'Miss again and you tap in for 1 more stroke.' : 'Miss and you’ll have 3 feet left.'}`, 'pass wide')}</div>`;
+      const far = reach(IRON, h), chip = b.left <= 60, big = !chip && b.lie !== 'sand', ace = reach(BIG.ultra, h) >= b.left;
+      return `${board(G.when())}<h2 tabindex="-1">${b.lie === 'tee' ? `${b.left} yards, par ${h.par}` : `${b.left} yards to go`}</h2><p>You’re ${LIES[b.lie]}.${extraHole() ? ' You’re tied, so the lower score on this hole wins.' : ''}</p>
+        <p class="info">${wind(h)}${big ? ` <b>${hz.name}.</b> ${hz.tip}` : ''}</p>
+        <div class="two">${choice('iron', chip ? 'Chip' : 'Iron', `${WORDS[ironLevel(b)]} multiple choice. Right ${chip || far >= b.left ? 'puts you on the green' : `goes ${far} yards`}, wrong finds the rough.`, big ? '' : 'wide')}
+        ${big ? choice('big', 'Big swing', `Name anything that fits. ${reach(BIG.common, h)} to ${reach(BIG.ultra, h)} yards by how rare it is.${ace ? ' Ultra rare goes in!' : ''}`, 'pass') : ''}</div>` },
+    hole: () => { const [par, you, them] = S.card.at(-1), last = S.n + 1 >= HOLES, tied = S.par[0] === S.par[1], more = !last || tied && S.n < HOLES + 1;
+      return `${board(G.when())}<h1 tabindex="-1">${you < them ? 'You win the hole!' : you > them ? 'The computer wins it' : 'You split the hole'}</h1><p>You: <b>${you}</b>, ${called(you, par)}. ${S.lvl}: <b>${them}</b>, ${called(them, par)}.</p>
+        <p>${last && tied && more ? '<span class="fire">You’re tied after six holes. Next is a playoff hole.</span>' : tied ? 'You’re tied overall.' : `${S.par[0] < S.par[1] ? 'You lead' : 'The computer leads'} by ${plural(Math.abs(S.par[0] - S.par[1]), 'stroke')}.`}</p>
+        ${G.table()}<div class="row"><button id="next">${more ? last ? 'Play it off' : 'Next hole' : 'See the result'}</button></div>` },
+    over: () => { const [a, b] = S.par, [c, d] = S.pts, w = b - a || c - d;
+      return `${board()}<h1 tabindex="-1">${w > 0 ? 'You win!' : w < 0 ? 'The computer wins' : 'It’s a tie'}</h1><p>${a === b && w ? 'Still tied, so answer points decide it: ' : 'Fewest strokes wins. Answer points: '}<b>you ${c}, computer ${d}</b>.</p>${G.table()}
+        <ol class="log">${S.log.map(([q, x, ok, g]) => `<li><span>${esc(q)} <b style="color:${ok ? 'var(--mint)' : 'var(--coral)'}">${esc(x)}</b></span><b>${g}</b></li>`).join('')}</ol>
+        <div class="row"><button data-lvl="${S.lvl}">Play again</button><button id="menu" class="g">Change questions or opponent</button></div>` }
+  },
+  table() { const row = (name, i) => `<tr><th>${name}</th>${S.card.map(c => `<td class="${i && c[i] < c[3 - i] ? 'won' : ''}">${c[i]}</td>`).join('')}<td><b>${S.card.reduce((n, c) => n + c[i], 0)}</b></td></tr>`;
+    return `<table class="card"><tr><th>Hole</th>${S.card.map((_, i) => `<td>${i < HOLES ? i + 1 : 'P'}</td>`).join('')}<td>Total</td></tr>${row('Par', 0)}${row('You', 1)}${row(S.lvl, 2)}</table>` },
+  acts:{
+    iron: () => ask('iron', {level:ironLevel(S.b), secs:15}),
+    big: () => ask('big', {open:true, secs:25, button:'Swing'}),
+    putt: () => ask('putt', {level:puttLevel(S.b.feet), secs:15}),
+    mulligan() { S.b = S.was; S.mulligan = 0; S.log.at(-1)[3] = 'redo'; S.ph = 'call'; show() },
+    next() {
+      if (S.ph === 'hole') {
+        const tied = S.par[0] === S.par[1]; S.n++;
+        if (S.n >= HOLES && (!tied || S.n >= HOLES + 2)) S.ph = 'over'; else tee();
+      } else if (holeOver(S.b, S.hole)) {
+        const par = S.hole.par, you = taken(S.b, S.hole), d = pickOf(GOLFERS[S.lvl]) - 2;
+        S.card.push([par, you, par + d]); S.par[0] += you - par; S.par[1] += d; S.score = S.par.map(shown); S.pts[1] += [160, 110, 60, 40, 20][d + 2]; S.ph = 'hole';
+      } else S.ph = 'call';
+      show();
+    }
+  },
+  stage:{
+    init() { scene(this.sky(), 1300, 'A golf course at sunset') },
+    sky: () => `<defs><linearGradient id="g1" x2="0" y2="1"><stop stop-color="#3b3b80"/><stop offset=".62" stop-color="#8d6a9c"/><stop offset=".9" stop-color="#f0a184"/><stop offset="1" stop-color="#ffd49a"/></linearGradient><linearGradient id="g2" x2="0" y2="1"><stop stop-color="#3f8f63"/><stop offset="1" stop-color="#1c5b48"/></linearGradient><linearGradient id="g3" x2="0" y2="1"><stop stop-color="#86c8e8"/><stop offset="1" stop-color="#3f7fb8"/></linearGradient><radialGradient id="g4"><stop stop-color="#7fd08f"/><stop offset="1" stop-color="#4fae74"/></radialGradient></defs>
+      <rect width="900" height="1120" fill="url(#g1)"/><circle cx="640" cy="1035" r="46" fill="#ffe7b5"/><path d="M-10 900Q150 860 300 902T640 884T910 910" fill="none" stroke="#f3b7a4" stroke-width="16" stroke-linecap="round" opacity=".35"/>
+      <path d="M0 1062Q130 1002 270 1048T560 1036T900 1044V1140H0Z" fill="#8a6598"/><path d="M0 1086Q180 1040 340 1082T700 1070T900 1078V1150H0Z" fill="#5d5b8f"/>
+      <path d="M0 1108${Array.from({length:31}, (_, i) => `Q${i * 30 + 15} ${1072 + i * 37 % 19} ${i * 30 + 30} 1108`).join('')}V1160H0Z" fill="#2c5f5a"/><path d="M0 1112Q450 1096 900 1112V1600H0Z" fill="url(#g2)"/>`,
+    // Where the ball is, t from 0 on the tee to 1 at the cup
+    at(t) { const far = t ** .62; return [450 + S.bend * Math.sin(Math.PI * t) * (1 - .55 * t), 1545 - 407 * far] },
+    size: y => .26 + (y - 1138) / 407 * 1.05,
+    ground() {
+      const wide = t => 34 + 150 * (1 - t) ** 1.7, side = (t, s) => { const [x, y] = this.at(t); return `${(x + s * wide(t)).toFixed(1)} ${y.toFixed(1)}` }, N = 14, h = S.hole; let s = '';
+      for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; s += `<path d="M${side(a, -1)}L${side(a, 1)}L${side(b, 1)}L${side(b, -1)}Z" fill="${i % 2 ? '#56b277' : '#4aa56c'}"/>` }
+      const pine = (x, y) => { const k = this.size(y) * 1.25; return `<g transform="translate(${x} ${y}) scale(${k})"><ellipse rx="38" ry="9" opacity=".25"/><path d="M-5 0V-22H5V0Z" fill="#5a3b3f"/><path d="M0-150L34-84H20L44-46H26L52-14H-52L-26-46H-44L-20-84H-34Z" fill="#1f5a4a"/><path d="M0-150L34-84H20L44-46H26L52-14H8Z" fill="#2f7a5c"/></g>` };
+      const trees = [[70, 1190], [165, 1165], [800, 1175], [860, 1215], [30, 1270], [880, 1310], [730, 1160], [255, 1152]];
+      const [mx, my] = this.at(.42), [sx, sy] = this.at(.8);
+      if (h.hazard === 'water') s += `<path d="M${mx - 330} ${my + 8}Q${mx - 180} ${my - 34} ${mx} ${my - 20}T${mx + 330} ${my - 4}Q${mx + 250} ${my + 36} ${mx} ${my + 30}T${mx - 330} ${my + 8}Z" fill="url(#g3)" stroke="#d8c08e" stroke-width="5"/><path d="M${mx - 150} ${my}h90M${mx + 40} ${my + 10}h110" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round"/>`;
+      if (h.hazard === 'sand') for (const [x, y, r] of [[mx + 150, my + 14, 74], [sx - 92, sy, 40], [450 + 118, 1152, 30]]) s += `<ellipse cx="${x}" cy="${y + 4}" rx="${r + 5}" ry="${r * .3 + 4}" fill="#2f7a55"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .28}" fill="#f1d9a2"/>`;
+      if (h.hazard === 'trees') for (const [t, d] of [[.34, 1], [.45, -1], [.52, 1], [.62, -1], [.6, 1]]) { const [x, y] = this.at(t); trees.push([x + d * (wide(t) + 58), y]) }
+      s += `<ellipse cx="450" cy="1140" rx="104" ry="23" fill="#2f7a55"/><ellipse cx="450" cy="1138" rx="96" ry="20" fill="url(#g4)"/>` + trees.sort((a, b) => a[1] - b[1]).map(p => pine(...p)).join('');
+      return s + this.flag(450, 1138, .62);
+    },
+    flag(x, y, k) { const w = S.hole.wind, d = w < 0 ? -1 : 1, l = w ? 62 : 26; return `<g transform="translate(${x} ${y}) scale(${k})"><ellipse rx="17" ry="5" fill="#173f35"/><path d="M0 0V-150" stroke="#fff" stroke-width="5"/><path d="M0-150Q${d * l * .5}-${w ? 160 : 140} ${d * l}-${w ? 136 : 104}Q${d * l * .5}-${w ? 118 : 100} 0-104Z" fill="#ff8372"/></g>` },
+    // The golfer stands to the left of the ball. swing goes from 0, set up, to 1, followed through.
+    golfer([x, y], k, swing = 0) { const turn = swing < .35 ? -150 * swing / .35 : -150 + 300 * Math.min(1, (swing - .35) / .4);
+      return `<g transform="translate(${x - 44 * k} ${y}) scale(${k * 1.25})"><ellipse rx="26" ry="7" opacity=".35"/><path d="M-14 0L-9-44H9L15 0H7L0-30L-6 0Z" fill="#f4f1ff" stroke="#24123a" stroke-width="2"/><g transform="rotate(${swing ? turn : 0} 4 -70)"><path d="M10-52L34-2l9 1" fill="none" stroke="#e9e9ff" stroke-width="3.500"/><path d="M-6-72L11-50M8-74L13-50" stroke="#ff8372" stroke-width="8" stroke-linecap="round"/></g><path d="M-12-74Q0-82 13-74L11-42H-11Z" fill="#ff8372" stroke="#24123a" stroke-width="2"/><circle cx="3" cy="-88" r="10" fill="#d99a72" stroke="#24123a" stroke-width="2"/><path d="M-7-90A10 10 0 0 1 13-91L20-88L12-87Z" fill="#fff" stroke="#24123a" stroke-width="2"/></g>` },
+    ball: (x, y, r) => `<circle cx="${x}" cy="${y - r * .8}" r="${r}" fill="#fff" stroke="#24123a" stroke-width="${Math.max(1, r / 6)}"/>`,
+    spot(b) { return this.at(b.lie === 'green' || b.lie === 'cup' ? .985 : 1 - b.left / S.hole.yards * (b.lie === 'tee' ? .985 : 1)) },
+    course(b, ball, swing = 0) { const p = this.spot(b), k = this.size(p[1]); $('live').innerHTML = this.ground() + this.golfer(p, k, swing) + (ball || this.ball(...p, 8 * k + 3)) },
+    // Close up on the green. The cup is at the top, and the ball starts as far below it as the putt is long.
+    putting(feet, ball, swing = 0) {
+      const from = [450, 1290 + 40 + feet * 8]; $('live').innerHTML = `<rect y="1108" width="900" height="500" fill="#2f7a55"/><path d="M0 1130Q450 1102 900 1130V1240H0Z" fill="#3f8f63"/><ellipse cx="450" cy="1420" rx="640" ry="238" fill="#4aa56c"/><ellipse cx="450" cy="1416" rx="600" ry="216" fill="#5fbd7e"/>${[1290, 1350, 1410, 1470, 1530].map(y => `<path d="M90 ${y}Q450 ${y - 18} 810 ${y}" fill="none" stroke="#7fd08f" stroke-width="3" opacity=".35"/>`).join('')}<ellipse cx="450" cy="1290" rx="27" ry="9" fill="#173f35"/>${this.flag(450, 1290, 1.15)}${ball === null ? '' : ball || this.ball(...from, 12)}${this.golfer(from, 1.25, swing)}`;
+      return from;
+    },
+    still() {
+      if (!S.hole || S.ph === 'start') { S.hole ||= {par:4, yards:340, hazard:'water', wind:15}; S.bend ??= 80; return this.course({left:340, yards:340, lie:'tee'}) }
+      S.b.lie === 'green' && !(S.ph === 'res' && S.was?.lie !== 'green') ? this.putting(S.b.feet) : S.b.lie === 'cup' || S.ph === 'hole' || S.ph === 'over' ? this.course(S.b, ' ') : this.course(S.b);
+    },
+    play({was, out, big}) {
+      if (was.lie === 'green') {
+        const from = [450, 1330 + was.feet * 8], end = out === 'short' ? [462, 1290 + 64] : [450, 1290];
+        return tween(1500, k => { const f = ease(part(k, .3, .95)), miss = out === 'tap' && k > .3, p = miss ? between(from, [475, 1300], f) : between(from, end, f); this.putting(was.feet, out === 'cup' && k > .95 ? null : this.ball(...p, 12), .001 + part(k, 0, .45) * .55) }, () => out === 'short' ? this.still() : 0);
+      }
+      const a = this.spot(was), wet = this.at(.42), b = out === 'water' ? (wet[1] < a[1] ? wet : this.at(.7)) : out === 'cup' ? [450, 1138] : this.spot(S.b), off = {rough:60, trees:110, sand:80}[out] || 0, side = off * this.size(b[1]);
+      const to = [b[0] + side, b[1]], high = 60 + Math.abs(a[1] - to[1]) * (big ? .75 : .55);
+      tween(2100, k => {
+        const f = part(k, .3, .88), [x, y] = between(a, to, ease(f)), r = 8 * this.size(y) + 3; let ball = this.ball(x, y - 4 * high * f * (1 - f), r);
+        if (f > 0 && f < 1) ball = `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .3}" opacity=".3"/>` + ball;
+        if (f === 1 && out === 'water') { const s = part(k, .88, 1); ball = `<ellipse cx="${to[0]}" cy="${to[1]}" rx="${12 + 40 * s}" ry="${4 + 10 * s}" fill="none" stroke="#fff" stroke-width="4" opacity="${1 - s * .7}"/><path d="M${to[0] - 14} ${to[1]}q-8-${34 * (1 - s)}-18-${20 * (1 - s)}M${to[0] + 14} ${to[1]}q8-${34 * (1 - s)} 18-${20 * (1 - s)}M${to[0]} ${to[1]}v-${48 * (1 - s)}" stroke="#dff2ff" stroke-width="5" fill="none" stroke-linecap="round"/>` }
+        if (f === 1 && out === 'cup') ball = '';
+        this.course(was, ball || ' ', .001 + part(k, 0, .5));
+      });
+    }
+  }
+};
+run(G);
+
+}
+</script></body></html>
