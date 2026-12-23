@@ -3,7 +3,7 @@
 const POINTS = UnicuePoints;
 const TIERS = Object.fromEntries(Object.entries({none:'Miss', common:'Common', uncommon:'Uncommon', rare:'Rare', ultra:'Ultra rare', unique:'Unique'})
   .map(([tier, name]) => [tier, {name, pts:POINTS[tier]}]));
-const SECONDS = 25, KEY = 'unicue.v2', SETS = 4;
+const SECONDS = 25, KEY = 'unicue.v2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -16,7 +16,7 @@ const CHANCE = {rare:'about 1 to 5% of players', ultra:'under 1% of players', un
 
 const now = new Date();
 const dayNo = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
-const todaySet = ((dayNo - 20810) % SETS + SETS) % SETS;
+const dayCode = d => new Date(d * 864e5).toISOString().slice(0, 10);
 const dateText = d => new Date(d * 864e5).toLocaleDateString('en-US', {month:'long', day:'numeric', timeZone:'UTC'});
 
 let store = {days:{}, cur:null, unsent:[]}, raf = 0, lockUntil = 0;
@@ -52,8 +52,8 @@ async function share() {
 $('panel').addEventListener('click', e => { if (e.target.closest('.help')) { $('faq').showModal(); $('faq').scrollTop = 0 } });
 $('faq').addEventListener('click', e => { if (e.target === $('faq')) $('faq').close() });
 
-// The start screen, for today's set or for an extra one.
-function home(set = todaySet, practice = false) {
+// The start screen, for today's set or for an extra one. The server picks the set.
+function home(practice = false) {
   if (!THEMES[store.theme]) store.theme = 'mountain';
   $('results').innerHTML = '';
   $('panel').innerHTML = `<div class="top"><h1>Unicue</h1>${SHARE}</div>
@@ -75,14 +75,15 @@ function home(set = todaySet, practice = false) {
   $('share').onclick = share;
   if (!practice) $('who').oninput = () => { store.name = $('who').value; save() };
   else $('back').onclick = () => { store.cur = store.days[dayNo] || store.cur; scrollTo(0, 0); result() };
-  $('go').onclick = () => begin(set, practice);
+  $('go').onclick = () => begin(practice);
 }
-async function begin(set, practice) {
+async function begin(practice) {
   const b = $('go');
   b.disabled = true;
   $('said').textContent = 'Getting your prompts…';
-  let prompts;
-  try { ({prompts} = await UnicueApi.call({do:'start', set})) }
+  let prompts, set;
+  // An extra set is the one played before the set they just had, so repeats stay as far apart as they can
+  try { ({prompts, set} = await UnicueApi.call({do:'start', day:dayCode(dayNo), ...practice && {extra:true, after:store.cur?.set}})) }
   catch {
     b.disabled = false;
     $('said').textContent = 'The prompts didn’t load. Check your connection and try again.';
@@ -172,7 +173,7 @@ function finish() {
 }
 // What gets sent for each finished game. The server works out the score itself.
 const row = g => ({
-  do:'finish', id:g.id, day:new Date(g.day * 864e5).toISOString().slice(0, 10), set:g.set, extra:g.practice, board:true,
+  do:'finish', id:g.id, day:dayCode(g.day), set:g.set, extra:g.practice, board:true,
   player:(store.name || '').trim(), answers:g.ans.map(a => ({given:a.given, late:a.late}))
 });
 async function send() {
@@ -253,8 +254,7 @@ function result() {
   $('copy').onclick = () => copy(card(g), $('card'), $('said'), 'Copied. Paste it anywhere, it gives no answers away.');
   $('full').onclick = () => copy(report(g), $('report'), $('sent'), 'Copied with your answers. Send it to whoever invited you, not to other players.');
   $('mine').onclick = () => $('results').scrollIntoView({behavior:calm.matches ? 'auto' : 'smooth'});
-  // Step backwards, so tomorrow's set is the last one an extra game shows
-  $('more').onclick = () => { scrollTo(0, 0); home((g.set + SETS - 1) % SETS, true) };
+  $('more').onclick = () => { scrollTo(0, 0); home(true) };
 }
 
 const g = store.cur;
