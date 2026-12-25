@@ -75,11 +75,14 @@ input:focus-visible{outline-offset:0}
 .tiers{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
 .themes{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px}
 .themes legend{padding:0;margin-bottom:8px;font-size:15px;font-weight:500}
-.themes label{position:relative;display:grid;gap:6px;cursor:pointer;text-align:center;align-content:start;font-size:14px;font-weight:600;line-height:1.15;color:var(--soft)}
+.themes label,.themes a{position:relative;display:grid;gap:6px;cursor:pointer;text-align:center;align-content:start;font-size:14px;font-weight:600;line-height:1.15;color:var(--soft)}
+.themes a{color:var(--sun);text-decoration:none}
+.themes a:hover span{text-decoration:underline;text-underline-offset:4px}
 .themes img{width:100%;height:auto;border-radius:16px;box-shadow:0 0 0 1px var(--line)}
 .themes input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .themes :checked~span{color:#fff}
 .themes :checked~img{box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--sun)}
+a.line{display:inline-grid;place-items:center;min-height:58px;padding:0 26px;border-radius:18px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:18px;text-decoration:none}a.line:hover{background:rgba(255,255,255,.22)}
 .themes :focus-visible~img{outline:3px solid #fff;outline-offset:6px}
 .tiers .tier{font-size:13px;padding:3px 10px}
 .small{font-size:15px;color:var(--soft)}
@@ -153,6 +156,7 @@ input:focus-visible{outline-offset:0}
   <li><b>Racing:</b> go from last on the grid to first.</li>
   <li><b>Basketball:</b> sink the toughest shots you can.</li>
   <li><b>Fishing Trip:</b> land the heaviest catch.</li></ul></details>
+ <details><summary>What are the sports games?</summary><p>Football, baseball, basketball and golf, each a full game against the computer. Right answers make plays, and you can use sports questions, another category or a mix. Play as often as you like. They don’t count toward your daily score, streak or the leaderboard.</p></details>
  <details><summary>How often can I play?</summary><p>There’s one daily game, and a new one starts at midnight where you are. After that you can play another set in any adventure. Extra sets don’t count toward your streak or best score.</p></details>
  <details><summary>What if I spell it wrong?</summary><p>Close is usually good enough. The game accepts small typos and words spelled the way they sound. Your phone or computer may also fix spelling as you type, so check your answer before you lock it in.</p></details>
  <details><summary>Why did my right answer score nothing?</summary><p>It may not be on our list yet. We look at the answers people send and add good ones we missed.</p></details>
@@ -162,5 +166,5 @@ input:focus-visible{outline-offset:0}
  <details><summary>What do you save?</summary><p>When you finish, we save your score, your answers and your name if you typed one. Other players can see your name and score on the leaderboard, but not your answers. A nickname is fine. Your streak is kept only in this browser, so it won’t follow you to another device.</p></details>
  <details><summary>Where do the percentages come from?</summary><p>For now they’re our estimates of what people would say, not counts from real players.</p></details>
 </dialog>
-<script src="api.js?v=8"></script><script src="themes.js?v=8"></script><script src="scene.js?v=8"></script><script src="game.js?v=8"></script>
+<script src="api.js?v=9"></script><script src="themes.js?v=9"></script><script src="scene.js?v=9"></script><script src="game.js?v=9"></script>
 </body></html>
