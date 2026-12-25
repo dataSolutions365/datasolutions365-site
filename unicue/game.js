@@ -275,8 +275,12 @@ function result() {
   $('more').onclick = () => { scrollTo(0, 0); home(true) };
 }
 
+// The home page can send the player to one adventure: play.html?a=racing. After today's game that means an extra set.
+const wanted = new URLSearchParams(location.search).get('a'), chosen = Object.hasOwn(THEMES, wanted);
+if (chosen) { store.theme = wanted; save(); history.replaceState(null, '', location.pathname) }
 const g = store.cur;
 if (g && g.day === dayNo && g.phase !== 'done') { scene.use(themeOf(g)); scene.still(g.ans); ({ask, wait:judge, told:tell})[g.phase]() }
+else if (chosen && store.days[dayNo]) home(true);
 else if (store.days[dayNo]) { store.cur = store.days[dayNo]; result() }
 else home();
 send();
