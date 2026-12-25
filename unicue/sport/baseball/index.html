@@ -191,7 +191,7 @@ async function answer(v) {
 const board = middle => `<header><span class="${S.side === 0 && S.ph !== 'over' ? 'on' : ''}">You<b>${S.score[0]}</b></span><small>${S.ph === 'over' ? 'Final score' : middle}</small><span class="${S.side === 1 && S.ph !== 'over' ? 'on' : ''}">${S.lvl}<b>${S.score[1]}</b></span></header>`;
 const choice = (id, name, text, cls = '') => `<button id="${id}" class="${cls}"><strong>${name}</strong><span>${text}</span></button>`;
 const VIEW = {
-  start: () => `<a class="back" href="../">All games</a><h1>${G.title}</h1><p>${G.intro}</p>
+  start: () => `<a class="back" href="../../">All games</a><h1>${G.title}</h1><p>${G.intro}</p>
     <h2 id="cq">Pick your questions</h2><div class="chips" role="group" aria-labelledby="cq">${[G.sport, ...CATS, MIX].map(c => `<button data-cat="${c}" aria-pressed="${c === S.cat}">${c}</button>`).join('')}</div>
     <h2>Pick your opponent to start</h2><div class="row">${LEVELS.map(l => `<button data-lvl="${l}">${l}</button>`).join('')}</div>`,
   ask: () => { const q = S.q, p = q.item, left = q.tries - q.missed.length;

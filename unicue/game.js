@@ -38,7 +38,8 @@ const chance = a => a.share ? `about ${a.share}% of players` : CHANCE[a.tier];
 
 const HELP = '<button class="line help" aria-label="How to play">?</button>';
 const SHARE = `<span class="tools">${HELP}<button id="share" class="line">Share game</button></span>`;
-const LINK = location.origin + location.pathname.replace(/index\.html$/, '');
+// Sharing sends people to the home page.
+const LINK = location.origin + location.pathname.replace(/[^/]*$/, '');
 // Phones get their own share menu, computers get the link copied.
 async function share() {
   const said = $('said');
@@ -58,9 +59,9 @@ $('faq').addEventListener('click', e => { if (e.target === $('faq')) $('faq').cl
 function home(practice = false) {
   if (!THEMES[store.theme]) store.theme = 'mountain';
   $('results').innerHTML = '';
-  $('panel').innerHTML = `<div class="top"><h1>Unicue</h1>${SHARE}</div>
+  $('panel').innerHTML = `<a class="all" href="./">All games</a><div class="top"><h1>Unicue</h1>${SHARE}</div>
   <fieldset class="themes"><legend>Pick your adventure</legend>${Object.entries(THEMES).map(([id, t]) =>
-    `<label><input type="radio" name="theme" value="${id}" ${id === store.theme ? 'checked' : ''}><img src="art/pick-${id}.webp" alt="" width="300" height="200"><span>${t.name}</span></label>`).join('')}<a href="sport/"><img src="art/pick-sports.webp" alt="" width="300" height="200"><span>Sports games</span></a></fieldset>
+    `<label><input type="radio" name="theme" value="${id}" ${id === store.theme ? 'checked' : ''}><img src="art/pick-${id}.webp" alt="" width="300" height="200"><span>${t.name}</span></label>`).join('')}</fieldset>
   <p class="lead" id="lead"></p>
   <ul class="tiers" aria-label="Points for each kind of answer">${Object.keys(TIERS).slice(1).map(t => `<li class="tier t-${t}">${TIERS[t].name} ${TIERS[t].pts}</li>`).join('')}</ul>
   ${practice ? '' : `<label class="who">Name for the leaderboard (optional)<input id="who" maxlength="40" autocomplete="nickname" value="${esc(store.name || '')}"></label>`}
@@ -248,7 +249,7 @@ function result() {
   $('panel').innerHTML = `<div class="top"><span>${g.practice ? `${themeOf(g).extra}, not counted in your streak` : g.own ? `${themeOf(g).name}, ${dateText(g.day)}` : dateText(g.day)}</span>${SHARE}</div>${steps(g)}
   <p class="gain">${headline}</p>
   <p class="lead">${points(g)} points. ${detail}</p>${g.practice ? '' : '<p class="lead" id="beat" role="status"></p>'}
-  <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">${g.practice ? 'See your answers' : 'See leaderboard'}</button></div><div class="row"><a class="line" href="sport/">Play a sports game</a><button id="more" class="plain">Play another set</button></div><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;
+  <div class="row"><button id="copy">Copy result</button><button id="mine" class="line">${g.practice ? 'See your answers' : 'See leaderboard'}</button></div><div class="row"><a class="line" href="./">All games</a><button id="more" class="plain">Play another set</button></div><p class="small" id="said" role="status"></p><p class="small" id="saved" role="status"></p>`;
   $('results').innerHTML = `<div>${g.practice ? '' : '<h2>Today’s leaderboard</h2><div id="board"><p class="note">Getting today’s scores…</p></div>'}
   <h2>Your seven answers</h2>
   ${g.practice ? '' : `<div class="stats"><span><b>${streak()}</b>day streak</span><span><b>${best()}</b>best score</span></div>`}
