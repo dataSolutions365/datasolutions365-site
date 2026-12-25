@@ -12,48 +12,65 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:linear-gradient(#26245a,#33306f) #33306f;color:#fff;font:17px/1.4 Outfit,"Segoe UI",Arial,sans-serif}
-main{max-width:1240px;min-height:100vh;min-height:100svh;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,3vw) max(16px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto auto 1fr;gap:12px}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px}
-h1,h2,p{margin:0}
-h1{font-size:clamp(38px,6vw,60px);line-height:1;font-weight:800;letter-spacing:-.045em}
-header a{color:#fff;background:rgba(255,255,255,.14);text-decoration:none;font-weight:600;font-size:16px;line-height:44px;padding:0 18px;border-radius:22px}
+main{max-width:1240px;min-height:100vh;min-height:100svh;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw) max(16px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto auto 1fr;gap:14px}
+header{display:flex;align-items:center;gap:10px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,6vw,56px);line-height:1;font-weight:800;letter-spacing:-.045em;margin-right:auto}
+header a{color:#fff;background:rgba(255,255,255,.14);text-decoration:none;font-weight:600;font-size:16px;line-height:44px;padding:0 18px;border-radius:22px;white-space:nowrap}
 header a:hover{background:rgba(255,255,255,.22)}
-main>p{color:#dddcf6}
-nav{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(250px,1.5fr) repeat(2,minmax(150px,1fr));gap:12px}
-nav a{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:14px 16px;border-radius:24px;overflow:hidden;color:#fff;text-decoration:none;background:#17163d center/cover}
-nav a::before{content:"";z-index:1;position:absolute;inset:0;background:linear-gradient(transparent 20%,#17163de6 88%)}
-nav a:hover{filter:brightness(1.1)}
-nav svg{position:absolute;inset:0;width:100%;height:100%}
-nav h2,nav span,nav b{position:relative;z-index:2}
-nav h2{font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
-nav span{font-size:15px;line-height:1.3;color:#e6e5fb}
-nav .day{grid-column:1/-1;padding:20px;background-image:url(art/mountain-tall.webp);background-position:50% 62%}
-.day h2{font-size:clamp(32px,4vw,48px)}.day span{font-size:17px;max-width:27em;margin-top:4px}
-nav b{margin-top:14px;padding:14px 24px;border-radius:18px;background:#ff8372;color:#24123a;font-size:18px;line-height:1.2}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.03em}
+section{display:grid;gap:10px;align-content:start}
+section p{color:#e6e5fb;font-size:16px;line-height:1.35;max-width:34em}
+.daily{padding:18px;border-radius:26px;background:#17163d}
+.play{justify-self:start;padding:15px 24px;border-radius:18px;background:#ff8372;color:#24123a;font-size:18px;font-weight:700;line-height:1.2;text-decoration:none}
+.play:hover{background:#ff988a}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;list-style:none;margin:4px 0 0;padding:0}
+.themes a{display:grid;gap:5px;color:#fff;text-decoration:none;text-align:center;font-size:14px;font-weight:600;line-height:1.15}
+.themes img{width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.themes a:hover img{box-shadow:0 0 0 3px #ffd05c}
+.mini nav{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(118px,1fr);gap:10px}
+.mini{grid-template-rows:auto auto 1fr}
+.mini a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;border-radius:22px;overflow:hidden;color:#fff;text-decoration:none;background:#17163d center/cover}
+.mini a::before{content:"";z-index:1;position:absolute;inset:0;background:linear-gradient(transparent 20%,#17163de6 88%)}
+.mini a:hover{filter:brightness(1.1)}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini h3,.mini span{position:relative;z-index:2}
+h3{font-size:23px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.mini span{font-size:14px;line-height:1.3;color:#e6e5fb}
 :focus-visible{outline:3px solid #ffd05c;outline-offset:3px}
 @media(min-width:820px){
- nav{grid-template-columns:1.35fr 1fr 1fr;grid-template-rows:repeat(2,minmax(220px,1fr));gap:16px}
- nav .day{grid-column:1;grid-row:1/3;padding:28px;background-image:url(art/mountain-wide.webp);background-position:68% 50%}
- nav a{padding:20px}nav h2{font-size:30px}
- main{gap:16px}
+ main{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:18px 24px}header{grid-column:1/-1}
+ .daily{align-content:end;padding:26px;background:linear-gradient(transparent 5%,#17163df2 58%),#17163d url(art/mountain-wide.webp) 72% 0/auto 74% no-repeat}
+ .mini nav{gap:14px}.mini a{padding:18px;min-height:210px}h3{font-size:28px}.mini span{font-size:15px}
 }
 </style></head><body><main>
-<header><h1>Unicue</h1><a href="questions/">Admin sign in</a></header>
-<p>Play today’s game, or take on the computer in a sport.</p>
-<nav aria-label="Games">
-<a class="day" href="play.html"><h2>Daily game</h2><span id="how">Seven questions, seven adventures to choose from. The rarer your right answer, the farther you go.</span><b id="go">Play today’s game</b></a>
-<a href="sport/football/"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="390" height="300" fill="#4a4286"/><path d="M0 96Q195 124 390 96V300H0Z" fill="#20704f"/><path d="M150 112h90l150 188H0Z" fill="#2f9467"/><path d="M137 128h116M116 154h158M88 190h214M48 240h294" stroke="#fff" stroke-width="2.500" opacity=".7"/><path d="M195 116V84M161 24v60h68V24" fill="none" stroke="#ffd05c" stroke-width="5"/><g transform="translate(195 172) rotate(-24) scale(1.35)"><path d="M-29 0Q0-33 29 0Q0 33-29 0Z" fill="#8f4526"/><path d="M-29 0Q0-33 29 0Q0 9-29 0Z" fill="#b9683a"/><path d="M-10-6H10M-6-10v8M0-10v8M6-10v8" stroke="#fff" stroke-width="2.300" stroke-linecap="round"/></g></svg><h2>Football</h2><span>Run, pass or kick</span></a>
-<a href="sport/baseball/" style="background-image:url(art/ballpark-tall.webp);background-position:50% 76%"><h2>Baseball</h2><span>Three innings at bat</span></a>
-<a href="sport/basketball/" style="background-image:url(art/court-tall.webp);background-position:50% 72%"><h2>Basketball</h2><span>Beat the buzzer</span></a>
-<a href="sport/golf/"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#4a4286"/><stop offset="1" stop-color="#f0a184"/></linearGradient></defs><rect width="390" height="140" fill="url(#gs)"/><circle cx="290" cy="92" r="20" fill="#ffe7b5"/><path d="M0 110Q70 84 150 108T390 100V160H0Z" fill="#5d5b8f"/><path d="M0 128Q195 112 390 128V300H0Z" fill="#2c7a58"/><path d="M178 140Q260 190 60 300H330Q300 200 212 140Z" fill="#56b277"/><ellipse cx="195" cy="138" rx="62" ry="13" fill="#7fd08f"/><path d="M195 138V46" stroke="#fff" stroke-width="4"/><path d="M195 46L238 62L195 78Z" fill="#ff8372"/><circle cx="206" cy="178" r="9" fill="#fff"/></svg><h2>Golf</h2><span>Six holes, fewest strokes</span></a>
-</nav></main>
+<header><h1>Unicue</h1><div data-account></div><a href="questions/">Admin</a></header>
+<section class="daily" aria-labelledby="d"><h2 id="d">Daily game</h2>
+<p id="how">Seven questions, new every day. The rarer your right answer, the farther you go. Pick the adventure you want to play it in.</p>
+<a class="play" id="go" href="play.html">Play today’s game</a>
+<ul class="themes" aria-label="Adventures">
+<li><a href="play.html?a=mountain"><img src="art/pick-mountain.webp" alt="" width="300" height="200">Mountain Climb</a></li>
+<li><a href="play.html?a=space"><img src="art/pick-space.webp" alt="" width="300" height="200">Space Launch</a></li>
+<li><a href="play.html?a=baseball"><img src="art/pick-baseball.webp" alt="" width="300" height="200">Baseball</a></li>
+<li><a href="play.html?a=dig"><img src="art/pick-dig.webp" alt="" width="300" height="200">Treasure Dig</a></li>
+<li><a href="play.html?a=racing"><img src="art/pick-racing.webp" alt="" width="300" height="200">Racing</a></li>
+<li><a href="play.html?a=basketball"><img src="art/pick-basketball.webp" alt="" width="300" height="200">Basketball</a></li>
+<li><a href="play.html?a=fishing"><img src="art/pick-fishing.webp" alt="" width="300" height="200">Fishing Trip</a></li>
+</ul></section>
+<section class="mini" aria-labelledby="m"><h2 id="m">Mini games</h2><p>Full sports matches against the computer. Play as often as you like.</p>
+<nav aria-label="Mini games">
+<a href="sport/football/"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="390" height="300" fill="#4a4286"/><path d="M0 96Q195 124 390 96V300H0Z" fill="#20704f"/><path d="M150 112h90l150 188H0Z" fill="#2f9467"/><path d="M137 128h116M116 154h158M88 190h214M48 240h294" stroke="#fff" stroke-width="2.500" opacity=".7"/><path d="M195 116V84M161 24v60h68V24" fill="none" stroke="#ffd05c" stroke-width="5"/><g transform="translate(195 172) rotate(-24) scale(1.35)"><path d="M-29 0Q0-33 29 0Q0 33-29 0Z" fill="#8f4526"/><path d="M-29 0Q0-33 29 0Q0 9-29 0Z" fill="#b9683a"/><path d="M-10-6H10M-6-10v8M0-10v8M6-10v8" stroke="#fff" stroke-width="2.300" stroke-linecap="round"/></g></svg><h3>Football</h3><span>Run, pass or kick</span></a>
+<a href="sport/baseball/" style="background-image:url(art/ballpark-tall.webp);background-position:50% 76%"><h3>Baseball</h3><span>Three innings at bat</span></a>
+<a href="sport/basketball/" style="background-image:url(art/court-tall.webp);background-position:50% 72%"><h3>Basketball</h3><span>Four quarters</span></a>
+<a href="sport/golf/"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#4a4286"/><stop offset="1" stop-color="#f0a184"/></linearGradient></defs><rect width="390" height="140" fill="url(#gs)"/><circle cx="290" cy="92" r="20" fill="#ffe7b5"/><path d="M0 110Q70 84 150 108T390 100V160H0Z" fill="#5d5b8f"/><path d="M0 128Q195 112 390 128V300H0Z" fill="#2c7a58"/><path d="M178 140Q260 190 60 300H330Q300 200 212 140Z" fill="#56b277"/><ellipse cx="195" cy="138" rx="62" ry="13" fill="#7fd08f"/><path d="M195 138V46" stroke="#fff" stroke-width="4"/><path d="M195 46L238 62L195 78Z" fill="#ff8372"/><circle cx="206" cy="178" r="9" fill="#fff"/></svg><h3>Golf</h3><span>Six holes</span></a>
+</nav></section></main>
 <script>
 // Says where the player is in today's game. play.html keeps this in the browser.
 try {
   const s = JSON.parse(localStorage.getItem('unicue.v2')) || {}, n = new Date(), day = Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
   const say = (how, go) => { document.getElementById('how').textContent = how; document.getElementById('go').textContent = go };
-  if (s.cur?.day === day && s.cur.phase !== 'done') say('You’re in the middle of a game.', 'Keep playing');
-  else if (s.days?.[day]) say('You’ve played today. A new game starts at midnight.', 'See your result');
+  if (s.cur?.day === day && s.cur.phase !== 'done') say('You’re in the middle of a game. It will be right where you left it.', 'Keep playing');
+  else if (s.days?.[day]) say('You’ve played today. A new game starts at midnight. Until then you can pick any adventure and play an extra set.', 'See your result');
 } catch {}
 </script>
 </body></html>
