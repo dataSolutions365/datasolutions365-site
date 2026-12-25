@@ -233,7 +233,7 @@ function cpuPlay() {
 const gain = n => typeof n === 'string' ? n : n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
 const board = () => `<header><span class="${mine() && S.ph !== 'over' ? 'on' : ''}">You<b>${S.score[0]}</b></span><small>${S.ph === 'over' ? 'Final score' : `${mine() ? 'Your' : "Computer's"} drive<br>${(S.drv >> 1) + 1} of 2`}</small><span class="${!mine() && S.ph !== 'over' ? 'on' : ''}">${S.lvl}<b>${S.score[1]}</b></span></header>`;
 const VIEW = {
-  start: () => `<a class="back" href="../">All games</a><h1>Unicue Football</h1><p>Four downs to gain 10 yards. On each one, call a <b>run</b> (multiple choice) or a <b>pass</b> (the rarer your answer, the farther it goes). Fail on fourth down and the other side takes over right there. Get close and you can kick a field goal, but watch the wind.</p>
+  start: () => `<a class="back" href="../../">All games</a><h1>Unicue Football</h1><p>Four downs to gain 10 yards. On each one, call a <b>run</b> (multiple choice) or a <b>pass</b> (the rarer your answer, the farther it goes). Fail on fourth down and the other side takes over right there. Get close and you can kick a field goal, but watch the wind.</p>
     <h2 id="cq">Pick your questions</h2><div class="chips" role="group" aria-labelledby="cq">${CATS.map(c => `<button data-cat="${c}" aria-pressed="${c === S.cat}">${c}</button>`).join('')}</div>
     <h2>Pick your opponent to start</h2><div class="row">${Object.keys(LEVELS).map(l => `<button data-lvl="${l}">${l}</button>`).join('')}</div>`,
   call: () => { const k = kick(), can = k.yards <= FAR;
