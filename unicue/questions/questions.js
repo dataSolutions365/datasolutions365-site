@@ -136,7 +136,7 @@ function frame(tab, inside) {
   app.innerHTML = `<div class="shell"><header class="head"><h1>Unicue</h1>
   <nav class="tabs" aria-label="Sections">${Object.entries(TABS).filter(([t]) => t !== 'people' || data.me.owner).map(([t, [name, short]]) =>
     `<button data-go="${t}" ${t === tab ? 'aria-current="page"' : ''}>${short ? `<span class="long">${name}</span><span class="short">${short}</span>` : name}${t === 'missed' && missed?.length ? `<b>${missed.length}</b>` : ''}</button>`).join('')}</nav>
-  <button id="out" class="plain">Sign out</button></header>${inside}${SAID}</div>`;
+  <a class="home" href="../">Game home</a><button id="out" class="plain">Sign out</button></header>${inside}${SAID}</div>`;
   for (const b of app.querySelectorAll('[data-go]')) b.onclick = () => visit(b.dataset.go === 'questions' ? side : b.dataset.go);
   $('out').onclick = () => { if (!dirty || confirm('Leave without saving your changes?')) { keep(null); door() } };
   $('said').onclick = () => say('');
