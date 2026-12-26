@@ -16,8 +16,11 @@ main{max-width:1240px;min-height:100vh;min-height:100svh;margin:auto;padding:max
 header{display:flex;align-items:center;gap:10px}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(36px,6vw,56px);line-height:1;font-weight:800;letter-spacing:-.045em;margin-right:auto}
-header a{color:#fff;background:rgba(255,255,255,.14);text-decoration:none;font-weight:600;font-size:16px;line-height:44px;padding:0 18px;border-radius:22px;white-space:nowrap}
-header a:hover{background:rgba(255,255,255,.22)}
+header a,#share{color:#fff;background:rgba(255,255,255,.14);border:0;text-decoration:none;font:600 16px Outfit,"Segoe UI",Arial,sans-serif;line-height:44px;padding:0 18px;border-radius:22px;white-space:nowrap}
+header a:hover,#share:hover{background:rgba(255,255,255,.22)}
+#share{cursor:pointer}
+#said{position:fixed;z-index:9;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:18px;background:#fff;color:#24123a;font-size:16px;font-weight:600;overflow-wrap:anywhere;box-shadow:0 6px 24px #0008}
+#said:empty{display:none}
 h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.03em}
 section{display:grid;gap:10px;align-content:start}
 section p{color:#e6e5fb;font-size:16px;line-height:1.35;max-width:34em}
@@ -44,7 +47,7 @@ h3{font-size:23px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
  .mini nav{gap:14px}.mini a{padding:18px;min-height:210px}h3{font-size:28px}.mini span{font-size:15px}
 }
 </style></head><body><main>
-<header><h1>Unicue</h1><div data-account></div><a href="questions/">Admin</a></header>
+<header><h1>Unicue</h1><div data-account></div><button id="share" type="button">Share</button><a href="questions/">Admin</a></header>
 <section class="daily" aria-labelledby="d"><h2 id="d">Daily game</h2>
 <p id="how">Seven questions, new every day. The rarer your right answer, the farther you go. Pick the adventure you want to play it in.</p>
 <a class="play" id="go" href="play.html">Play today’s game</a>
@@ -64,7 +67,22 @@ h3{font-size:23px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
 <a href="sport/basketball/" style="background-image:url(art/court-tall.webp);background-position:50% 72%"><h3>Basketball</h3><span>Four quarters</span></a>
 <a href="sport/golf/"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gs" x2="0" y2="1"><stop stop-color="#4a4286"/><stop offset="1" stop-color="#f0a184"/></linearGradient></defs><rect width="390" height="140" fill="url(#gs)"/><circle cx="290" cy="92" r="20" fill="#ffe7b5"/><path d="M0 110Q70 84 150 108T390 100V160H0Z" fill="#5d5b8f"/><path d="M0 128Q195 112 390 128V300H0Z" fill="#2c7a58"/><path d="M178 140Q260 190 60 300H330Q300 200 212 140Z" fill="#56b277"/><ellipse cx="195" cy="138" rx="62" ry="13" fill="#7fd08f"/><path d="M195 138V46" stroke="#fff" stroke-width="4"/><path d="M195 46L238 62L195 78Z" fill="#ff8372"/><circle cx="206" cy="178" r="9" fill="#fff"/></svg><h3>Golf</h3><span>Six holes</span></a>
 </nav></section></main>
+<p id="said" role="status"></p>
 <script>
+// Phones get their own share menu, computers get the link copied. play.html has the same button.
+document.getElementById('share').onclick = async () => {
+  const link = location.origin + location.pathname.replace(/[^/]*$/, ''), said = document.getElementById('said');
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    try { return await navigator.share({title:'Unicue', text:'A new trivia game every day, plus sports mini games. The rarer your right answer, the farther you go.', url:link}) }
+    catch (e) { if (e.name === 'AbortError') return }
+  }
+  let copied = true;
+  try { await navigator.clipboard.writeText(link) } catch { copied = false }
+  said.textContent = copied ? 'Link copied. Paste it in a message to anyone.' : 'Copy this link: ' + link;
+  // A link to copy by hand stays up.
+  clearTimeout(said.timer);
+  if (copied) said.timer = setTimeout(() => said.textContent = '', 5000);
+};
 // Says where the player is in today's game. play.html keeps this in the browser.
 try {
   const s = JSON.parse(localStorage.getItem('unicue.v2')) || {}, n = new Date(), day = Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
